@@ -1,0 +1,9 @@
+/data/
+__pycache__/
+*.zip
+*.jsonl
+*.key
+*.gpg
+.env
+.env.*
+math-progress-*.json
