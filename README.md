@@ -1,5 +1,16 @@
 # Practice
 
+Play [mental math](https://marbinner.github.io/games/math.html) or
+[typing practice](https://marbinner.github.io/games/) in your browser.
+Press **Esc** to switch trainers, choose exercises or see your stats.
+
+The hosted games save on the current device in the current browser.
+To transfer your math progress, choose **Esc → Stats → Export progress**
+and import the JSON on the other device. Practice on the hosted site
+doesn't automatically sync to the local server or GitHub.
+
+## Run locally
+
 Run `python3 server.py` from this folder with Python 3.10 or later. Open
 [math practice](http://127.0.0.1:8765/math.html) or
 [typing practice](http://127.0.0.1:8765/index.html). Stop the server with Ctrl+C.
@@ -65,3 +76,36 @@ drive failure, put the second copy on a separate mounted drive by running
    Check **Esc → Stats** before continuing practice.
 
 Run `python3 -m unittest -v` for the storage tests. Tests use temporary folders.
+
+## Optional encrypted GitHub backups
+
+The local server can back up the latest math ZIP to a dedicated
+`progress-backups` branch using Git over SSH and GnuPG. In a clone with
+your own GitHub SSH origin, run `python3 github_backup.py --enable` once.
+Save a copy of `~/.config/math-trainer/recovery-key.txt` in a password
+manager or on a separate device. Losing this key prevents recovery from
+the encrypted copy. Never commit it.
+
+Restart the server. It checks for a new local ZIP at startup and every
+30 minutes while running with the default data folder. For an immediate
+backup, run `python3 github_backup.py`. The encrypted file and Git commit
+times are public in a public repository. The recovery key stays local.
+Remove `.git/math-backup.json` to stop automatic uploads after restarting
+the server. Keep the key for existing backups.
+
+To recover from GitHub, download `math-progress.zip.gpg` from the
+`progress-backups` branch. Earlier versions are in that file's Git history.
+On a computer with GnuPG, run the following command in the download
+folder, then enter the recovery key at the prompt.
+
+```sh
+gpg --output recovered.zip --decrypt math-progress.zip.gpg
+```
+
+Follow the ZIP restore steps above. The ZIP contains the full history,
+settings and scheduled reviews from the local server.
+
+## Publish the web games
+
+After committing changes on `main`, run `./publish.sh` to update the
+existing `gh-pages` branch with only the static games and font assets.

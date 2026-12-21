@@ -373,6 +373,9 @@ if __name__ == '__main__':
         print(f'Progress in {args.data_dir.resolve()}', flush=True)
         for folder in server.progress.backup_dirs:
             print(f'Backups in {folder.resolve()}', flush=True)
+        if args.data_dir.resolve() == (ROOT / 'data').resolve():
+            from github_backup import start_worker
+            start_worker()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
