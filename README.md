@@ -4,6 +4,40 @@ Play [mental math](https://marbinner.github.io/games/math.html) or
 [typing practice](https://marbinner.github.io/games/) in your browser.
 Press **Esc** to switch trainers, choose exercises or see your stats.
 
+## Adaptive typing
+
+Under **Esc → Characters**, choose any subset of printable ASCII, turn
+adaptive practice on or off, and set a typing goal. New profiles start at
+40 WPM with adaptive practice enabled for lowercase letters, digits and
+symbols. Existing character choices, adaptive settings and first-try
+counts carry over in the same browser.
+
+The trainer weighs recent misses and slow keys more heavily while sampling
+less-practiced keys and running occasional uniform random checks. It plans
+around the eight upcoming characters so the preview stays in order. A miss
+or an unusually slow correct key starts spaced reviews after 10, 30 and
+90 intervening keys, then 1, 3 and 7 days. A fast correct review advances
+one step, a slow review needs a second pass, and a miss restarts the
+schedule. The key can appear in ordinary practice between reviews.
+
+**Esc → Stats** shows a map of the selected keys. Select a key to see
+recent accuracy, time and the next review. Red means recent accuracy
+below 80%. With at least two timed successes, amber means slower than the
+goal and green means on pace. Grey keys need more practice. The table
+lists lifetime attempts and recent timing for all practiced characters.
+Only the first response counts. Timing uses gaps between keystrokes,
+excluding corrections, starts, time away and pauses longer than five seconds.
+The live WPM includes time spent correcting mistakes.
+
+Typing saves in your browser after each first attempt. Two browser backups
+rotate every 100 attempts. **Esc → Stats** lets you restore one, export a
+JSON file or import it on another device. The export includes settings,
+per-key counts, timing, reviews and the last 100 random checks. Importing
+replaces the current profile after confirmation and backs up existing progress.
+Clearing site data removes both the save and browser backups. Keep an
+export elsewhere for recovery. Typing progress stays in the browser even
+when using the local server.
+
 ## Adaptive 1 × 2 multiplication
 
 Under **Esc → Exercises**, enable adaptive practice and choose the
@@ -110,8 +144,9 @@ drive failure, put the second copy on a separate mounted drive by running
 3. Start with `python3 server.py --data-dir /path/to/restored --backup-dir /path/to/second-backups`.
    Check **Esc → Stats** before continuing practice.
 
-Run `python3 -m unittest -v` for the storage tests and `node --test test_fluency.js`
-for the selector and review tests. Tests use temporary data.
+Run `python3 -m unittest -v` for the storage tests and
+`node --test test_fluency.js test_key_fluency.js` for both trainers' selector
+and review tests. Tests use temporary data.
 
 ## Optional encrypted GitHub backups
 

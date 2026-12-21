@@ -6,54 +6,9 @@ const dialog = document.querySelector('dialog');
 const apply = document.querySelector('#apply');
 const adaptiveToggle = document.querySelector('#adaptive');
 
-const lowercase = 'abcdefghijklmnopqrstuvwxyz';
-const numbers = '0123456789';
-const symbols = Array.from({ length: 94 }, (_, i) => String.fromCharCode(i + 33))
-  .filter(char => !/[a-z0-9]/i.test(char)).join('');
-const groups = {
-  Lowercase: lowercase,
-  Uppercase: lowercase.toUpperCase(),
-  Numbers: numbers,
-  Symbols: symbols,
-  Space: ' ',
-};
-const defaults = lowercase + numbers + symbols;
-const storagePrefix = 'ascii-practice.';
-
-function read(key) {
-  try { return localStorage.getItem(storagePrefix + key); }
-  catch { return null; }
-}
-
-function save(key, value) {
-  try { localStorage.setItem(storagePrefix + key, value); }
-  catch { /* Keep playing in memory if storage is unavailable. */ }
-}
-
-const saved = read('characters');
-let enabled = saved && /^[ -~]+$/.test(saved) ? saved : defaults;
-let adaptive = read('adaptive') === 'true';
-let stats = {};
-try {
-  const stored = JSON.parse(read('stats'));
-  if (stored && typeof stored === 'object' && !Array.isArray(stored)) stats = stored;
-} catch { /* Ignore unreadable stats. */ }
-
-function drawCharacter() {
-  if (!adaptive) return enabled[Math.floor(Math.random() * enabled.length)];
-
-  // Keep a baseline chance for every key. A few samples carry less weight.
-  const weights = [...enabled].map(char => {
-    const record = stats[char];
-    return record ? 1 + 8 * record.misses / (record.attempts + 4) : 1;
-  });
-  let pick = Math.random() * weights.reduce((sum, weight) => sum + weight, 0);
-  for (let i = 0; i < weights.length; i++) {
-    pick -= weights[i];
-    if (pick < 0) return enabled[i];
-  }
-  return enabled.at(-1);
-}
+const goal = document.querySelector('#goal');
+const { groups, defaults } = KeyFluency;
+let state = typingStorage.load();
 
 // Count five correct characters per word over the last 30 active seconds.
 const completions = [];
@@ -72,10 +27,15 @@ function updateSpeed(correct) {
   while (completions[0] <= activeTime - 30000) completions.shift();
   const duration = Math.max(1000, Math.min(activeTime, 30000));
   wpm.textContent = Math.round(completions.length * 12000 / duration);
+  return gap;
 }
-typing.addEventListener('blur', () => { lastKey = null; });
+function pause() { lastKey = null; }
+typing.addEventListener('blur', pause);
+window.addEventListener('blur', pause);
+document.addEventListener('visibilitychange', pause);
 
 const sideLength = 8;
+const pending = [];
 let attempted = false;
 let missTimer;
 
@@ -88,7 +48,9 @@ function highlight() {
 }
 
 function appendCharacter() {
-  const char = drawCharacter();
+  const prompt = KeyFluency.choose(state, pending);
+  pending.push(prompt);
+  const { char } = prompt;
   const glyph = document.createElement('span');
   glyph.dataset.char = char;
   glyph.textContent = char === ' ' ? '␣' : char;
@@ -97,6 +59,7 @@ function appendCharacter() {
 
 function newLine() {
   // Reserve the left half for history so even the first target is centered.
+  pending.length = 0;
   line.replaceChildren();
   for (let i = 0; i < sideLength; i++) {
     const slot = document.createElement('span');
@@ -113,12 +76,10 @@ function type(char) {
   const current = line.children[sideLength];
   const target = current.dataset.char;
   const correct = char === target;
-  updateSpeed(correct);
+  const gap = updateSpeed(correct);
   if (!attempted) {
-    const record = stats[target] ??= { attempts: 0, misses: 0 };
-    record.attempts++;
-    if (!correct) record.misses++;
-    save('stats', JSON.stringify(stats));
+    KeyFluency.observe(state, pending[0], correct, gap);
+    typingStorage.save(state);
     attempted = true;
   }
   if (!correct) {
@@ -127,6 +88,7 @@ function type(char) {
     return;
   }
   current.className = 'past';
+  pending.shift();
   line.firstElementChild.remove();
   appendCharacter();
   highlight();
@@ -175,14 +137,90 @@ function updatePicker() {
       key.setAttribute('aria-pressed', draft.has(key.textContent));
     }
   }
-  apply.disabled = !draft.size;
+  apply.disabled = !draft.size || !goal.validity.valid || !goal.value;
+}
+
+const keyName = char => char === ' ' ? 'Space' : char;
+const timing = r => r?.timed ? Math.round(r.ms) + ' ms' : '—';
+
+function reviewText(r) {
+  if (!state.adaptive || !r || r.stage < 0) return '';
+  const left = KeyFluency.dueIn(r, state.turns, Date.now());
+  if (left <= 0) return ' · Review due';
+  if (r.stage < 3) return ` · Review after ${left} more ${left === 1 ? 'key' : 'keys'}`;
+  return ' · Review from ' + new Date(r.due).toLocaleDateString();
+}
+
+function renderMap() {
+  const map = document.querySelector('#key-map');
+  const info = document.querySelector('#key-info');
+  const goal = KeyFluency.goalMs(state);
+  const rows = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const layout = [...rows, ...rows.slice(1).map(row => row.toUpperCase()), ...groups.Symbols.match(/.{1,11}/g), ' '];
+  map.replaceChildren();
+  let fluent = 0;
+  let active;
+  function inspect(button) {
+    if (active) {
+      active.classList.remove('active');
+      active.tabIndex = -1;
+    }
+    active = button;
+    active.classList.add('active');
+    active.tabIndex = 0;
+    const char = active.dataset.char;
+    const r = state.stats[char];
+    const name = document.createElement('strong');
+    name.textContent = keyName(char);
+    const detail = document.createElement('small');
+    detail.textContent = `Goal ${state.goalWpm} WPM · ${Math.round(goal)} ms per key` + reviewText(r);
+    const text = r
+      ? `${Math.round(r.accuracy * 100)}% recent accuracy · ${timing(r)} · ${r.attempts.toLocaleString()} ${r.attempts === 1 ? 'attempt' : 'attempts'}`
+      : 'No attempts yet';
+    info.replaceChildren(name, text, detail);
+  }
+  for (const row of layout) {
+    const strip = document.createElement('div');
+    for (const char of row) {
+      if (!state.enabled.includes(char)) continue;
+      const button = document.createElement('button');
+      button.dataset.char = char;
+      button.textContent = keyName(char);
+      button.className = KeyFluency.status(state.stats[char], goal);
+      if (button.className === 'fluent') fluent++;
+      button.setAttribute('aria-label', keyName(char) + ', ' + (button.className === 'unseen' ? 'learning' : button.className));
+      button.tabIndex = -1;
+      button.onpointerenter = button.onfocus = button.onclick = () => inspect(button);
+      strip.append(button);
+    }
+    if (strip.childElementCount) map.append(strip);
+  }
+  const buttons = [...map.querySelectorAll('button')];
+  map.onkeydown = event => {
+    const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -1, ArrowDown: 1 }[event.key];
+    if (!step) return;
+    event.preventDefault();
+    const i = buttons.indexOf(event.target);
+    buttons[(i + step + buttons.length) % buttons.length].focus();
+  };
+  inspect(buttons.find(b => b.dataset.char === pending[0].char) || buttons[0]);
+  document.querySelector('#coverage').textContent = `${fluent} / ${buttons.length} fluent`;
 }
 
 function renderStats() {
+  renderMap();
+  typingStorage.stats(state);
+  const checks = state.checks;
+  const missesOnChecks = checks.filter(ms => ms < 0).length;
+  const times = checks.filter(ms => ms > 0);
+  const pace = times.length ? ` · ${Math.round(times.reduce((a, b) => a + b) / times.length)} ms per correct key` : '';
+  document.querySelector('#benchmark').textContent = checks.length
+    ? `Last ${checks.length} random ${checks.length === 1 ? 'check' : 'checks'} · ${accuracy(checks.length, missesOnChecks)} first try${pace}`
+    : 'Random checks measure first-try accuracy without favoring weak keys.';
   const table = document.querySelector('#stats table');
   const body = table.tBodies[0];
   body.replaceChildren();
-  const rows = Object.entries(stats);
+  const rows = Object.entries(state.stats);
   rows.sort(([, a], [, b]) => b.misses / b.attempts - a.misses / a.attempts);
   let attempts = 0;
   let misses = 0;
@@ -190,10 +228,11 @@ function renderStats() {
     attempts += record.attempts;
     misses += record.misses;
     const row = body.insertRow();
-    row.insertCell().textContent = char === ' ' ? 'Space' : char;
+    row.insertCell().textContent = keyName(char);
     row.insertCell().textContent = record.attempts;
     row.insertCell().textContent = record.misses;
     row.insertCell().textContent = accuracy(record.attempts, record.misses);
+    row.insertCell().textContent = timing(record);
   }
   table.hidden = !attempts;
   document.querySelector('#summary').textContent = attempts
@@ -206,8 +245,9 @@ function accuracy(attempts, misses) {
 }
 
 function prepareSettings() {
-  draft = new Set(enabled);
-  adaptiveToggle.checked = adaptive;
+  draft = new Set(state.enabled);
+  adaptiveToggle.checked = state.adaptive;
+  goal.value = state.goalWpm;
   updatePicker();
 }
 
@@ -219,16 +259,28 @@ document.querySelector('#clear').onclick = () => {
   draft.clear();
   updatePicker();
 };
+goal.oninput = updatePicker;
 apply.onclick = () => {
-  adaptive = adaptiveToggle.checked;
-  save('adaptive', adaptive);
-  if (draft.size !== enabled.length || [...enabled].some(char => !draft.has(char))) {
-    enabled = [...draft].join('');
-    save('characters', enabled);
+  const changed = draft.size !== state.enabled.length || [...state.enabled].some(char => !draft.has(char)) ||
+    state.adaptive !== adaptiveToggle.checked || state.goalWpm !== goal.valueAsNumber;
+  if (changed) {
+    state.enabled = [...draft].join('');
+    state.adaptive = adaptiveToggle.checked;
+    state.goalWpm = goal.valueAsNumber;
+    typingStorage.save(state);
     newLine();
   }
   dialog.close();
 };
 
 newLine();
+typingStorage.watch(next => {
+  const changed = state.enabled !== next.enabled || state.adaptive !== next.adaptive || state.goalWpm !== next.goalWpm;
+  state = next;
+  if (changed) {
+    newLine();
+    if (dialog.open) prepareSettings();
+  }
+  if (dialog.open && !document.querySelector('#stats').hidden) renderStats();
+});
 setupPractice({ prepare: prepareSettings, renderStats, onText: type });

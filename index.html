@@ -7,6 +7,8 @@
   <title>Type — ASCII practice</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="practice.js"></script>
+  <script defer src="key-fluency.js"></script>
+  <script defer src="typing-storage.js"></script>
   <script defer src="game.js"></script>
 </head>
 <body>
@@ -27,6 +29,7 @@
     </svg>
   </button>
   <a class="switch-trainer" href="math.html">Math practice <span aria-hidden="true">→</span></a>
+  <p id="save-notice" role="status" hidden></p>
 
   <dialog aria-label="Practice settings">
     <header>
@@ -37,16 +40,42 @@
       </button>
     </header>
     <div id="groups" class="panel">
-      <label class="adaptive">
-        <input id="adaptive" type="checkbox">
-        <span>Adaptive practice<small>Show characters you miss more often.</small></span>
-      </label>
+      <div class="preferences">
+        <label class="adaptive">
+          <input id="adaptive" type="checkbox">
+          <span>Adaptive practice<small>Practice slow and missed keys more often, with spaced reviews.</small></span>
+        </label>
+        <label class="goal">Typing goal
+          <span><input id="goal" type="number" min="5" max="300" step="1" value="40" inputmode="numeric"> WPM</span>
+        </label>
+      </div>
     </div>
     <div id="stats" class="panel" hidden>
+      <div class="map-header">
+        <h2>Selected keys</h2>
+        <span id="coverage"></span>
+      </div>
+      <div id="key-map" role="group" aria-label="Key fluency. Use the arrow keys to explore."></div>
+      <div class="legend">
+        <span class="fluent">Fluent</span><span class="slow">Slow</span>
+        <span class="difficult">Difficult</span><span class="unseen">Learning</span>
+      </div>
+      <div id="key-info" aria-live="polite"></div>
+      <p id="benchmark" class="hint"></p>
+      <section class="storage">
+        <p id="storage-status" class="hint" role="status"></p>
+        <button id="export-progress">Export progress</button>
+        <button id="import-progress">Import progress</button>
+        <input type="file" id="progress-file" accept=".json,application/json" hidden>
+        <div id="restore" hidden>
+          <select aria-label="Browser backup"></select>
+          <button>Restore backup</button>
+        </div>
+      </section>
       <p id="summary"></p>
       <table>
         <thead>
-          <tr><th>Key</th><th>Attempts</th><th>Misses</th><th>Accuracy</th></tr>
+          <tr><th>Key</th><th>Attempts</th><th>Misses</th><th>Accuracy</th><th>Recent</th></tr>
         </thead>
         <tbody></tbody>
       </table>

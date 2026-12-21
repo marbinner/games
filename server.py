@@ -21,7 +21,7 @@ RECENT_SAVES = 5
 PRACTICE_DAYS = 30
 ASSETS = {
     'index.html', 'math.html', 'game.js', 'math.js', 'practice.js', 'storage.js', 'fluency.js',
-    'math.css', 'style.css', 'fonts/jetbrains-mono.woff2', 'fonts/LICENSE.txt',
+    'key-fluency.js', 'typing-storage.js', 'math.css', 'style.css', 'fonts/jetbrains-mono.woff2', 'fonts/LICENSE.txt',
 }
 DRILLS = ('mul11', 'mul12', 'add11', 'add12', 'add22', 'dot11', 'dot12')
 DEFAULTS = {'enabled': ['mul11', 'mul12'], 'adaptive': True, 'targetMs': 3000}

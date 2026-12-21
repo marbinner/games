@@ -227,3 +227,96 @@ footer a { text-decoration: none; color: #bfc0c8; font-size: 14px; font-weight: 
   footer { gap: 8px; }
   footer a span { display: none; }
 }
+
+.hint { margin: 0; color: #adaeba; font-size: 13px; line-height: 1.55; }
+#stats .hint { margin-top: 16px; }
+.storage { margin-top: 16px; border-top: 1px solid #34353d; }
+.storage button { color: var(--accent); font-size: 13px; padding: 10px 16px 4px 0; }
+.storage button:hover { color: white; }
+#save-notice {
+  position: fixed;
+  bottom: 12px;
+  width: 100%;
+  text-align: center;
+  color: var(--accent);
+  font-size: 13px;
+  pointer-events: none;
+}
+.preferences { border-bottom: 1px solid #34353d; padding-bottom: 16px; }
+.preferences .adaptive { border: 0; padding-bottom: 12px; }
+.goal { width: 100%; justify-content: space-between; font-size: 13px; color: #c4c5cc; cursor: default; }
+.goal span { white-space: nowrap; font-family: var(--mono); }
+#goal {
+  width: 66px;
+  font: 14px var(--mono);
+  text-align: center;
+  color: var(--accent);
+  background: #292b31;
+  border: 1px solid #40424c;
+  padding: 5px 2px;
+  border-radius: 6px;
+}
+#goal:invalid { border-color: #ff787d; }
+.map-header, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
+.map-header { justify-content: space-between; margin-bottom: 14px; }
+.map-header h2 { font-size: 16px; margin: 0; font-weight: 550; }
+#coverage { color: #c9cad2; font: 13px var(--mono); }
+.fluent { --cell: #61c6a3; }
+.slow { --cell: #e9ad57; }
+.difficult { --cell: #e67a7d; }
+.unseen { --cell: #84889a; }
+.legend { font-size: 12px; color: #bfc0c8; margin: 8px 0 14px; }
+.legend span::before {
+  content: "";
+  background: var(--cell);
+  display: inline-block;
+  height: 9px;
+  width: 9px;
+  border-radius: 2px;
+  margin-right: 6px;
+}
+:is(#fact-info, #key-info) {
+  background: #25262c;
+  border-radius: 9px;
+  padding: 12px;
+  font-size: 13px;
+  color: #c9cad2;
+  line-height: 1.6;
+  min-height: 66px;
+}
+:is(#fact-info, #key-info) strong { font: 500 15px var(--mono); color: var(--accent); margin-right: 12px; }
+:is(#fact-info, #key-info) small { display: block; font-size: 12px; color: #b1b3bd; }
+
+#key-map { display: grid; gap: 4px; }
+#key-map > div { display: flex; justify-content: center; gap: 4px; }
+#key-map button {
+  width: 8.3%;
+  min-width: 0;
+  height: 31px;
+  border-radius: 5px;
+  color: var(--cell);
+  background: color-mix(in srgb, var(--cell) 15%, #1d1e23);
+  font: 500 15px var(--mono);
+}
+#key-map .unseen { color: #c2c4ce; }
+#key-map button[data-char=" "] { width: 40%; }
+#key-map .active { outline: 1px solid currentColor; outline-offset: 0; }
+#key-map + .legend { justify-content: center; margin: 15px 0; }
+#restore { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 12px; margin-top: 6px; }
+#restore select {
+  background: #292b31;
+  border: 1px solid #40424c;
+  border-radius: 6px;
+  font: 13px system-ui, sans-serif;
+  padding: 5px;
+  max-width: 100%;
+}
+#key-map ~ #summary { border-top: 1px solid #34353d; margin: 16px 0 6px; padding-top: 16px; }
+@media (max-width: 600px) {
+  #key-map > div, #key-map { gap: 3px; }
+  #key-map button { font-size: 14px; }
+  #key-map + .legend { gap: 6px 10px; font-size: 11px; }
+  #key-map ~ table, #key-map ~ table td { font-size: 12px; }
+  #key-map ~ table th { font-size: 11px; }
+  #restore button { padding-right: 0; }
+}

@@ -86,20 +86,6 @@
 .choices button span { display: block; font: 16px var(--mono); margin-top: 6px; }
 .choices button[aria-pressed=true] { color: #ffca8d; background: #40352c; }
 .choices button:hover { box-shadow: inset 0 0 0 1px currentColor; }
-.hint { margin: 0; color: #adaeba; font-size: 13px; line-height: 1.55; }
-#stats .hint { margin-top: 16px; }
-.storage { margin-top: 16px; border-top: 1px solid #34353d; }
-.storage button { color: var(--accent); font-size: 13px; padding: 10px 16px 4px 0; }
-.storage button:hover { color: white; }
-#save-notice {
-  position: fixed;
-  bottom: 12px;
-  width: 100%;
-  text-align: center;
-  color: var(--accent);
-  font-size: 13px;
-  pointer-events: none;
-}
 #stats td:first-child { font: 14px system-ui, sans-serif; }
 @media (max-width: 700px) {
   .drill { font-size: min(11vw, 13dvh); grid-template-columns: 1fr; }
@@ -115,27 +101,8 @@
   .metrics, #solution { top: calc(157% + 10px); }
 }
 
-.preferences { border-bottom: 1px solid #34353d; padding-bottom: 16px; }
-.preferences .adaptive { border: 0; padding-bottom: 12px; }
-.goal { width: 100%; justify-content: space-between; font-size: 13px; color: #c4c5cc; cursor: default; }
-.goal span { white-space: nowrap; font-family: var(--mono); }
-#goal {
-  width: 66px;
-  font: 14px var(--mono);
-  text-align: center;
-  color: var(--accent);
-  background: #292b31;
-  border: 1px solid #40424c;
-  padding: 5px 2px;
-  border-radius: 6px;
-}
-#goal:invalid { border-color: #ff787d; }
 dialog:has(#stats:not([hidden])) { width: min(860px, 95vw); }
 #mastery { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid #34353d; }
-.map-header, .legend { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 16px; }
-.map-header { justify-content: space-between; margin-bottom: 14px; }
-.map-header h2 { font-size: 16px; margin: 0; font-weight: 550; }
-#coverage { color: #c9cad2; font: 13px var(--mono); }
 .map-scroll { overflow-x: auto; scrollbar-width: thin; padding-bottom: 6px; }
 #map {
   display: grid;
@@ -147,35 +114,10 @@ dialog:has(#stats:not([hidden])) { width: min(860px, 95vw); }
 }
 #map span { grid-column: span 10; padding-left: 2px; }
 #map .row-label { grid-column: 1; position: sticky; left: 0; background: #1d1e23; z-index: 1; }
-.fluent { --cell: #61c6a3; }
-.slow { --cell: #e9ad57; }
-.difficult { --cell: #e67a7d; }
-.unseen { --cell: #84889a; }
 #map .unseen:not(.practiced) { --cell: #363842; }
 #map button { height: 14px; border-radius: 2px; background: var(--cell); }
 #map .decade { margin-left: 2px; }
 #map button.active, #map button:focus-visible { outline: 1px solid white; outline-offset: 0; }
-.legend { font-size: 12px; color: #bfc0c8; margin: 8px 0 14px; }
-.legend span::before {
-  content: "";
-  background: var(--cell);
-  display: inline-block;
-  height: 9px;
-  width: 9px;
-  border-radius: 2px;
-  margin-right: 6px;
-}
-#fact-info {
-  background: #25262c;
-  border-radius: 9px;
-  padding: 12px;
-  font-size: 13px;
-  color: #c9cad2;
-  line-height: 1.6;
-  min-height: 66px;
-}
-#fact-info strong { font: 500 15px var(--mono); color: var(--accent); margin-right: 12px; }
-#fact-info small { display: block; font-size: 12px; color: #b1b3bd; }
 @media (max-width: 700px) {
   #map { min-width: 1010px; gap: 3px 2px; }
   #map button { height: 22px; }
