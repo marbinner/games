@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#121316">
+  <title>Type — ASCII practice</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="practice.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main>
+    <div class="practice">
+      <div id="line" aria-hidden="true"></div>
+      <div class="speed"><span id="wpm">0</span> WPM</div>
+    </div>
+    <input id="typing" aria-label="Typing practice" aria-describedby="help"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+    <span id="help" hidden>Type the highlighted character. Press Escape for practice settings and stats.</span>
+  </main>
+  <button id="options" class="icon" aria-label="Practice settings and stats" aria-keyshortcuts="Escape"
+    aria-haspopup="dialog" title="Practice settings and stats (Esc)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+      <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </svg>
+  </button>
+  <a class="switch-trainer" href="math.html">Math practice <span aria-hidden="true">→</span></a>
+
+  <dialog aria-label="Practice settings">
+    <header>
+      <button id="charactersTab" aria-controls="groups" aria-pressed="true">Characters</button>
+      <button id="statsTab" aria-controls="stats" aria-pressed="false">Stats</button>
+      <button class="icon" id="close" aria-label="Cancel" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </header>
+    <div id="groups" class="panel">
+      <label class="adaptive">
+        <input id="adaptive" type="checkbox">
+        <span>Adaptive practice<small>Show characters you miss more often.</small></span>
+      </label>
+    </div>
+    <div id="stats" class="panel" hidden>
+      <p id="summary"></p>
+      <table>
+        <thead>
+          <tr><th>Key</th><th>Attempts</th><th>Misses</th><th>Accuracy</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <footer>
+      <button id="defaults">Defaults</button>
+      <button id="clear">Clear all</button>
+      <a href="math.html">Math <span aria-hidden="true">→</span></a>
+      <button id="apply">Apply</button>
+    </footer>
+  </dialog>
+</body>
+</html>

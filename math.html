@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#121316">
+  <title>Math — Mental arithmetic</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="math.css">
+  <script defer src="practice.js"></script>
+  <script defer src="storage.js"></script>
+  <script defer src="math.js"></script>
+</head>
+<body>
+  <main>
+    <div class="drill">
+      <div id="previous" class="preview" aria-hidden="true"></div>
+      <div id="problem" aria-live="polite"></div>
+      <div id="next" class="preview" aria-hidden="true"></div>
+      <div id="answer"></div>
+      <div id="solution" hidden></div>
+      <div class="metrics">
+        <span><b id="pace">0</b> / min</span>
+        <span><b id="accuracy">—</b> first try</span>
+      </div>
+    </div>
+    <input id="typing" inputmode="numeric" enterkeyhint="done" autocomplete="off"
+      aria-label="Type the answer" aria-describedby="help" spellcheck="false">
+    <span id="help" hidden>Type the answer to advance. Backspace edits. Space shows the solution. Escape opens exercises and stats.</span>
+  </main>
+  <button id="options" class="icon" aria-label="Practice settings and stats" aria-keyshortcuts="Escape"
+    aria-haspopup="dialog" title="Practice settings and stats (Esc)">
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M3 7h3m5 0h10M3 17h10m5 0h3"/>
+      <circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/>
+    </svg>
+  </button>
+  <a class="switch-trainer" href="index.html"><span aria-hidden="true">←</span> Typing practice</a>
+  <button id="reveal" title="Show solution (Space)" aria-keyshortcuts="Space">Show solution</button>
+  <p id="save-notice" role="status" hidden></p>
+
+  <dialog aria-label="Math settings">
+    <header>
+      <button id="exercisesTab" aria-controls="groups" aria-pressed="true">Exercises</button>
+      <button id="statsTab" aria-controls="stats" aria-pressed="false">Stats</button>
+      <button class="icon" id="close" aria-label="Cancel" autofocus>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
+      </button>
+    </header>
+    <div id="groups" class="panel">
+      <label class="adaptive">
+        <input id="adaptive" type="checkbox">
+        <span>Adaptive practice<small>Bring back missed or slow problems a few turns later.</small></span>
+      </label>
+      <div id="exercises"></div>
+      <p class="hint">Type your answer to advance. Use Backspace to edit or Space to see the solution. A reveal counts as a miss.</p>
+    </div>
+    <div id="stats" class="panel" hidden>
+      <p id="summary"></p>
+      <table>
+        <thead>
+          <tr><th>Exercise</th><th>Attempts</th><th>First try</th><th>Avg. time</th></tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint">First try shows the share you solved without a mistake or a reveal. Average time includes corrections. The live pace uses your last 10 solves.</p>
+      <section class="storage">
+        <p id="storage-status" class="hint" role="status">Saved in this browser only. Export before switching to the local server.</p>
+        <button id="export-progress">Export progress</button>
+        <button id="import-progress" hidden>Import browser save</button>
+        <input type="file" id="progress-file" accept=".json,application/json" hidden>
+      </section>
+    </div>
+    <footer>
+      <button id="defaults">Defaults</button>
+      <button id="clear">Clear all</button>
+      <a href="index.html">Typing <span aria-hidden="true">→</span></a>
+      <button id="apply">Apply</button>
+    </footer>
+  </dialog>
+</body>
+</html>
