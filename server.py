@@ -20,11 +20,12 @@ AUTO_NAME = re.compile(r'auto-(\d{8})-\d{6}-\d{6}\.zip')
 RECENT_SAVES = 5
 PRACTICE_DAYS = 30
 ASSETS = {
-    'index.html', 'math.html', 'game.js', 'math.js', 'practice.js', 'storage.js',
+    'index.html', 'math.html', 'game.js', 'math.js', 'practice.js', 'storage.js', 'fluency.js',
     'math.css', 'style.css', 'fonts/jetbrains-mono.woff2', 'fonts/LICENSE.txt',
 }
 DRILLS = ('mul11', 'mul12', 'add11', 'add12', 'add22', 'dot11', 'dot12')
-DEFAULTS = {'enabled': ['mul11', 'mul12'], 'adaptive': True}
+DEFAULTS = {'enabled': ['mul11', 'mul12'], 'adaptive': True, 'targetMs': 3000}
+STRATEGIES = ('random', 'review', 'weakness', 'explore', 'speed', 'assessment')
 
 
 def check(condition):
@@ -41,7 +42,9 @@ def settings(data):
     check(isinstance(enabled, list) and 0 < len(enabled) <= len(DRILLS))
     check(all(key in DRILLS for key in enabled) and len(set(enabled)) == len(enabled))
     check(type(data['adaptive']) is bool)
-    return {'enabled': enabled, 'adaptive': data['adaptive']}
+    target = data.get('targetMs', 3000)
+    check(count(target) and 500 <= target <= 60000)
+    return {'enabled': enabled, 'adaptive': data['adaptive'], 'targetMs': target}
 
 
 def validate_task(task):
@@ -69,6 +72,24 @@ def validate_snapshot(data):
         check(type(row['time']) in (int, float) and math.isfinite(row['time']) and row['time'] >= 0)
         solved += row['solved']
     check(solved == data['solved'])
+    if 'fluency' in data:
+        model = data['fluency']
+        check(model['version'] == 1 and count(model['turns']) and type(model['lastReview']) is int)
+        check(count(model['lastReviewAt']))
+        check(isinstance(model['tests'], list) and len(model['tests']) <= 100)
+        check(all(count(n) or n == -1 for n in model['tests']))
+        check(isinstance(model['weights'], dict) and len(model['weights']) <= 200)
+        for key, weights in model['weights'].items():
+            check(re.fullmatch(r'base|x[1-9]|t[1-9][1-9]|u[1-9][0-9]|carry[01]|distance[0-5]|digits[23]', key))
+            check(isinstance(weights, list) and len(weights) == 3 and count(weights[0]))
+            check(all(type(x) in (int, float) and math.isfinite(x) for x in weights))
+        check(isinstance(model['facts'], dict) and len(model['facts']) <= 810)
+        for key, fact in model['facts'].items():
+            check(key.isdigit() and int(key) < 810)
+            check(all(count(fact[k]) for k in ('n', 'hits', 'due', 'last')))
+            check(fact['hits'] <= fact['n'] and 0 <= fact['accuracy'] <= 1)
+            check(0 <= fact['ms'] <= 60000 and type(fact['hold']) is bool)
+            check(type(fact['stage']) is int and -1 <= fact['stage'] < 6)
 
 
 def validate_event(event):
@@ -76,7 +97,9 @@ def validate_event(event):
     for key in ('id', 'problem_id'):
         check(re.fullmatch(r'[a-f0-9-]{36}', event[key]))
     datetime.fromisoformat(event['timestamp'].replace('Z', '+00:00'))
-    check(count(event['time_ms']) and event['selection'] in ('random', 'review'))
+    check(count(event['time_ms']) and event['selection'] in STRATEGIES)
+    target = event.get('target_ms', 3000)
+    check(count(target) and 500 <= target <= 60000)
     for key in ('correct', 'first_attempt', 'hint_used', 'adaptive', 'schedule_review'):
         check(type(event[key]) is bool)
     task = event['problem']
@@ -96,6 +119,8 @@ def apply_event(state, event):
     # Imported browser totals predate attempt logging. Keep them as a baseline.
     if event['type'] == 'import':
         state.update({key: event['snapshot'][key] for key in ('stats', 'solved', 'reviews')})
+        if 'fluency' in event['snapshot']:
+            state['fluency'] = event['snapshot']['fluency']
         return
     task = event['problem']
     row = state['stats'].setdefault(task['id'], {'attempts': 0, 'misses': 0, 'time': 0, 'solved': 0})
@@ -175,6 +200,7 @@ class Progress:
         self.persisted_config = None
         self.state = {'version': 1, 'stats': {}, 'reviews': [], 'solved': 0}
         self.ids = set()
+        self.observations = []
         # Replay on startup. A crash after logging but before updating the snapshot
         # must neither lose the attempt nor count it twice when the browser retries.
         if self.history.exists():
@@ -214,6 +240,17 @@ class Progress:
 
     def remember(self, event):
         if event['id'] not in self.ids:
+            # Compact first responses let the browser replay the same model
+            # after a restart. The full evidence stays in history.jsonl.
+            task = event.get('problem', {})
+            if task.get('id') == 'mul12' and event['first_attempt']:
+                index = (task['left'][0] - 1) * 90 + task['right'][0] - 10
+                when = datetime.fromisoformat(event['timestamp'].replace('Z', '+00:00'))
+                self.observations.append([
+                    index, event['time_ms'] if event['correct'] and not event['hint_used'] else -1,
+                    round(when.timestamp() * 1000), self.state['solved'], event['adaptive'],
+                    event['selection'], event.get('target_ms', 3000),
+                ])
             apply_event(self.state, event)
             self.ids.add(event['id'])
 
@@ -264,7 +301,7 @@ class Progress:
 
     def load(self):
         with self.lock:
-            return json.dumps({**self.state, **self.config}).encode()
+            return json.dumps({**self.state, **self.config, 'observations': self.observations}).encode()
 
     def sync(self, request):
         events = request.get('events', [])

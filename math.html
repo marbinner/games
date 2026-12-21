@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="math.css">
   <script defer src="practice.js"></script>
+  <script defer src="fluency.js"></script>
   <script defer src="storage.js"></script>
   <script defer src="math.js"></script>
 </head>
@@ -48,14 +49,34 @@
       </button>
     </header>
     <div id="groups" class="panel">
-      <label class="adaptive">
-        <input id="adaptive" type="checkbox">
-        <span>Adaptive practice<small>Bring back missed or slow problems a few turns later.</small></span>
-      </label>
+      <div class="preferences">
+        <label class="adaptive">
+          <input id="adaptive" type="checkbox">
+          <span>Adaptive practice<small>Focus on weak spots and space out reviews.</small></span>
+        </label>
+        <label class="goal">1 × 2 multiplication goal
+          <span><input id="goal" type="number" min="0.5" max="60" step="0.1" value="3" inputmode="decimal"> s</span>
+        </label>
+      </div>
       <div id="exercises"></div>
       <p class="hint">Type your answer to advance. Use Backspace to edit or Space to see the solution. A reveal counts as a miss.</p>
     </div>
     <div id="stats" class="panel" hidden>
+      <section id="mastery" aria-labelledby="mastery-heading">
+        <div class="map-header">
+          <h2 id="mastery-heading">1 × 2 multiplication</h2>
+          <span id="coverage"></span>
+        </div>
+        <div class="map-scroll">
+          <div id="map" role="group" aria-label="Multipliers 1 to 9 by numbers 10 to 99. Use arrow keys to explore."></div>
+        </div>
+        <div class="legend">
+          <span class="fluent" id="fluent-label"></span><span class="slow">Slow</span>
+          <span class="difficult">Difficult</span><span class="unseen">Learning</span>
+        </div>
+        <div id="fact-info" aria-live="polite"></div>
+        <p id="benchmark" class="hint"></p>
+      </section>
       <p id="summary"></p>
       <table>
         <thead>

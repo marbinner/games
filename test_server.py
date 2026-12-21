@@ -123,6 +123,36 @@ class ProgressTest(unittest.TestCase):
                 self.store.sync({'events': [event(), bad]})
         self.assertEqual(self.store.history.read_bytes(), b'')
 
+    def test_training_replay_uses_only_first_responses(self):
+        reveal = event(type='reveal', answer=None, correct=False, hint_used=True,
+                       selection='assessment', target_ms=4500)
+        correction = event(problem_id=reveal['problem_id'], first_attempt=False, hint_used=True)
+        batch = {'settings': {'enabled': ['mul12'], 'adaptive': True, 'targetMs': 4500},
+                 'events': [reveal, correction, event(selection='weakness'),
+                            event(selection='explore'), event(selection='speed')]}
+        self.store.sync(batch)
+        self.store.sync(batch)
+        data = json.loads(Progress(self.path).load())
+        self.assertEqual(data['targetMs'], 4500)
+        self.assertEqual(len(data['observations']), 4)
+        index, ms, _, solved, adaptive, strategy, goal = data['observations'][0]
+        self.assertEqual((index, ms, solved, adaptive, strategy, goal),
+                         (578, -1, 0, True, 'assessment', 4500))
+        self.assertEqual(data['observations'][1][1], 1800)
+        self.assertEqual(data['observations'][1][3], 1)
+
+    def test_model_import_and_old_target_default(self):
+        model = {'version': 1, 'turns': 1, 'lastReview': -4, 'lastReviewAt': 0,
+                 'weights': {'base': [1, 0.1, 0.2]}, 'facts': {}, 'tests': [3200]}
+        snapshot = {'enabled': ['mul12'], 'adaptive': True, 'stats': {}, 'reviews': [],
+                    'solved': 0, 'targetMs': 4000, 'fluency': model}
+        self.assertTrue(self.store.sync({'import': snapshot}))
+        self.store.sync({'events': [event()]})
+        restored = json.loads(Progress(self.path).load())
+        self.assertEqual(restored['fluency'], model)
+        self.assertEqual(restored['targetMs'], 4000)
+        self.assertEqual(restored['observations'][0][-1], 3000)
+
     def test_incomplete_last_write(self):
         self.store.sync({'events': [event()]})
         with self.store.history.open('ab') as stream:

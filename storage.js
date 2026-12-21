@@ -44,7 +44,8 @@ const progress = (() => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      keepalive: true,
+      // Full model imports may exceed the browser's keepalive payload limit.
+      keepalive: !body.import,
       signal: AbortSignal.timeout(8000),
     });
     if (response.status === 409) throw new Error('This folder already has progress. Import into an empty data folder.');
@@ -90,7 +91,7 @@ const progress = (() => {
       item.event = event;
       importButton.hidden = true;
     } else {
-      item.settings = { enabled: state.enabled, adaptive: state.adaptive };
+      item.settings = { enabled: state.enabled, adaptive: state.adaptive, targetMs: state.targetMs };
     }
     write(prefix + item.id, item);
     pending.push(item);
@@ -132,9 +133,9 @@ const progress = (() => {
   }
 
   document.querySelector('#export-progress').onclick = () => {
-    const { enabled, adaptive, stats, reviews, solved } = state;
-    const snapshot = { version: 1, enabled, adaptive, stats, reviews, solved };
-    const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' });
+    const { enabled, adaptive, stats, reviews, solved, targetMs, fluency } = state;
+    const snapshot = { version: 2, enabled, adaptive, stats, reviews, solved, targetMs, fluency };
+    const blob = new Blob([JSON.stringify(snapshot)], { type: 'application/json' });
     const link = document.createElement('a');
     link.href = URL.createObjectURL(blob);
     link.download = 'math-progress-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -145,6 +146,8 @@ const progress = (() => {
   function validSnapshot(data) {
     const count = n => Number.isSafeInteger(n) && n >= 0;
     const known = id => typeof id === 'string' && Object.hasOwn(drills, id);
+    if (data?.fluency !== undefined && !Fluency.valid(data.fluency)) return false;
+    if (data?.targetMs !== undefined && (!count(data.targetMs) || data.targetMs < 500 || data.targetMs > 60000)) return false;
     if (!Array.isArray(data?.enabled) || !data.enabled.length || !data.enabled.every(known) ||
         typeof data.adaptive !== 'boolean' || !count(data.solved) || !data.stats ||
         typeof data.stats !== 'object' || Array.isArray(data.stats) ||

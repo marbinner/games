@@ -4,6 +4,39 @@ Play [mental math](https://marbinner.github.io/games/math.html) or
 [typing practice](https://marbinner.github.io/games/) in your browser.
 Press **Esc** to switch trainers, choose exercises or see your stats.
 
+## Adaptive 1 × 2 multiplication
+
+Under **Esc → Exercises**, enable adaptive practice and choose the
+1 × 2 multiplication card. Clear the other cards for a focused session.
+The fluency goal defaults to 3 seconds and is adjustable in that menu.
+
+The trainer learns from the first response to each problem. A wrong answer
+or a reveal counts as a miss, and correcting it doesn't add another data
+point. Predictions for all 810 pairs combine recent results on the exact
+pair with two online models for accuracy and log response time. They share
+information across the multiplier, tens and units products, carrying,
+distance to a multiple of ten and answer length. Older results receive less
+weight. Early estimates are tentative.
+
+When enough reviews and speed drills are available, the intended mix is
+35% weak spots, 25% reviews, 20% exploration, 10% speed drills and 10%
+random checks. Unused slots go to exploration. Checks are drawn without
+using difficulty estimates. Neither a check nor the question that follows it
+appears in the preview. Stats reports the last 100 checks separately.
+
+Misses and unusually slow correct answers start reviews. A slow answer
+enters the queue when it takes longer than both your goal and 1.5 times
+the shared model's predicted time. Reviews become eligible after 3, 10
+and 30 intervening problems, then 1, 3 and 7 days. A fast success advances
+one step, a slow success needs another pass, and a miss resets the schedule.
+Actual appearances depend on which exercises are enabled and what else is due.
+
+**Esc → Stats** shows the 9 × 90 map. Select a square with the pointer,
+touch or arrow keys to inspect the pair. Green requires at least two
+first-try successes, recent accuracy of at least 80% and a recent pace
+within the goal. Amber means slow, red means accuracy below 80%, and grey
+means more evidence is needed.
+
 The hosted games save on the current device in the current browser.
 To transfer your math progress, choose **Esc → Stats → Export progress**
 and import the JSON on the other device. Practice on the hosted site
@@ -28,9 +61,11 @@ server, use **Esc → Stats → Import browser save** before answering any
 problems. The importer only accepts an empty history to avoid double counting.
 Existing browser saves at the exact same server address migrate automatically.
 
-An export contains settings, totals and scheduled reviews. Earlier versions
-didn't record individual answers. The original file page still uses browser
-storage only. Typing practice also keeps its own browser save.
+An export contains settings, totals, scheduled reviews and the learned
+model. The local game rebuilds its model from any imported starting point
+and the first responses in its history. Older browser totals without
+individual answers cannot seed the model. The original file page still
+uses browser storage only. Typing practice also keeps its own browser save.
 
 ## Math saves and recovery
 
@@ -41,7 +76,7 @@ with `python3 server.py --data-dir /path/to/folder`. Use one server per folder.
   including corrections. An optional first import record preserves old totals.
   Entries for the same problem share a problem ID. Time is cumulative active
   milliseconds for that problem. It excludes time in settings and away from
-  the window. The selection field identifies random draws and reviews.
+  the window. The selection field identifies the strategy used for that problem.
 - `state.json` is the current snapshot of totals and reviews, rebuilt from
   history on startup. Keep the history for future analysis.
 - `settings.json` stores the selected drills and adaptive practice preference.
@@ -75,7 +110,8 @@ drive failure, put the second copy on a separate mounted drive by running
 3. Start with `python3 server.py --data-dir /path/to/restored --backup-dir /path/to/second-backups`.
    Check **Esc → Stats** before continuing practice.
 
-Run `python3 -m unittest -v` for the storage tests. Tests use temporary folders.
+Run `python3 -m unittest -v` for the storage tests and `node --test test_fluency.js`
+for the selector and review tests. Tests use temporary data.
 
 ## Optional encrypted GitHub backups
 
