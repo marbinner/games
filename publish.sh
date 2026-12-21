@@ -1,0 +1,13 @@
+#!/bin/sh
+# Build a Pages commit from tracked browser files only. Leave the working tree alone.
+set -eu
+cd "$(dirname "$0")"
+git fetch --no-tags origin refs/heads/gh-pages
+parent=$(git rev-parse FETCH_HEAD)
+tree=$(git ls-tree HEAD -- .nojekyll index.html math.html game.js math.js storage.js practice.js style.css math.css fonts | git mktree)
+if [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
+  echo 'Pages already has these files.'
+  exit 0
+fi
+commit=$(git commit-tree "$tree" -p "$parent" -m "Publish trainers from $(git rev-parse --short HEAD)")
+git push origin "$commit:refs/heads/gh-pages"

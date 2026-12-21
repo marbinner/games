@@ -98,11 +98,17 @@ const progress = (() => {
     flush();
   }
 
+  function browserSave(saved) {
+    importButton.hidden = false;
+    status.textContent = 'Saved in this browser. Export progress to move it to another device.';
+    return saved;
+  }
+
   async function load() {
     const legacy = read(legacyKey);
-    if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return legacy;
+    if (!['127.0.0.1', 'localhost'].includes(location.hostname)) return browserSave(legacy);
     const response = await fetch(endpoint, { cache: 'no-store' });
-    if (response.status === 404 || !response.headers.get('content-type')?.includes('application/json')) return legacy;
+    if (response.status === 404 || !response.headers.get('content-type')?.includes('application/json')) return browserSave(legacy);
     if (!response.ok) throw new Error('Cannot load saved progress.');
     disk = true;
     backupStatus = response.headers.get('X-Backup-Status');
@@ -136,13 +142,46 @@ const progress = (() => {
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
 
+  function validSnapshot(data) {
+    const count = n => Number.isSafeInteger(n) && n >= 0;
+    const known = id => typeof id === 'string' && Object.hasOwn(drills, id);
+    if (!Array.isArray(data?.enabled) || !data.enabled.length || !data.enabled.every(known) ||
+        typeof data.adaptive !== 'boolean' || !count(data.solved) || !data.stats ||
+        typeof data.stats !== 'object' || Array.isArray(data.stats) ||
+        !Array.isArray(data.reviews) || data.reviews.length > 50) return false;
+    let solved = 0;
+    for (const [id, row] of Object.entries(data.stats)) {
+      if (!known(id) || !count(row?.attempts) || !count(row.solved) || !count(row.misses) ||
+          row.solved > row.attempts || row.misses > row.attempts ||
+          !Number.isFinite(row.time) || row.time < 0) return false;
+      solved += row.solved;
+    }
+    return solved === data.solved && data.reviews.every(task => {
+      if (!known(task?.id) || !count(task.due)) return false;
+      const size = task.id.startsWith('dot') ? 2 : 1;
+      return [task.left, task.right].every((side, i) =>
+        Array.isArray(side) && side.length === size &&
+        side.every(n => count(n) && n > 0 && String(n).length === drills[task.id].digits[i]));
+    });
+  }
+
   importButton.onclick = () => picker.click();
   picker.onchange = async () => {
     const file = picker.files[0];
     if (!file) return;
     try {
+      if (file.size > 262144) throw new Error('Choose a progress JSON exported by this trainer.');
       const snapshot = JSON.parse(await file.text());
-      await post({ import: snapshot });
+      if (!validSnapshot(snapshot)) throw new Error('Choose a valid math progress export.');
+      if (disk) {
+        await post({ import: snapshot });
+      } else {
+        if (read(legacyKey) && !confirm('Replace this browser’s math progress with the selected save?')) {
+          picker.value = '';
+          return;
+        }
+        localStorage.setItem(legacyKey, JSON.stringify(snapshot));
+      }
       location.reload();
     } catch (error) {
       status.textContent = error instanceof SyntaxError ? 'Choose a valid JSON export.' : error.message;
