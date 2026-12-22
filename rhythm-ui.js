@@ -16,8 +16,8 @@ function save(key, value) {
   try { localStorage.setItem(prefix + key, value); } catch { /* Session only. */ }
 }
 
-let track = Tracks.find(t => t.id === read('track')) || Tracks[0];
-let level, layout, notes, game, playback, buffer;
+let track = PianoScores.find(t => t.id === read('piano.track')) || PianoScores[0];
+let level, layout, notes, game, playback, timeline;
 let mode = 'idle';
 let request = 0;
 let frame;
@@ -30,7 +30,7 @@ const rules = [];
 const spectrum = [];
 const visible = new Map();
 const keyName = key => key === ' ' ? '␣' : layout === 'pads' ? key.toUpperCase() : key;
-const recordKey = () => ['best',track.id,level,layout,layout === 'custom' ? custom : ''].join('.');
+const recordKey = () => ['piano.best',track.id,level,layout,layout === 'custom' ? custom : ''].join('.');
 const best = () => Math.max(0, Number(read(recordKey())) || 0);
 const ui = {
   score: $('#score'), combo: $('#combo'), accuracy: $('#accuracy'), count: $('#count'),
@@ -46,32 +46,36 @@ function make(parent, tag, className, text) {
   return el;
 }
 
-for (const song of Tracks) {
+for (const song of PianoScores) {
   const row = make($('#songs'), 'div', 'song');
   const pick = make(row, 'button', 'pick');
   pick.innerHTML = '<svg class="art" aria-hidden="true"><use href="#art-' + song.id + '"/></svg>';
   const info = make(pick, 'span', '');
   make(info, 'strong', '', song.title);
-  const seconds = Math.round(song.bars * 240 / song.bpm + 2.5);
-  make(info, 'small', '', song.genre + ' · ' + song.bpm + ' BPM · ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0'));
-  const listen = make(row, 'button', 'preview');
-  listen.innerHTML = '<svg><use/></svg>';
-  listen.title = 'Preview ' + song.title;
+  const details = make(info, 'small', '');
+  const playSong = make(row, 'button', 'play-song');
+  playSong.innerHTML = '<svg><use href="#play-icon"/></svg>';
+  playSong.title = 'Play ' + song.title;
+  playSong.setAttribute('aria-label', playSong.title);
   pick.onclick = () => select(song);
-  listen.onclick = () => {
-    if (track === song && (mode === 'preview' || mode === 'loading')) return select(song);
-    select(song);
-    begin(true);
-  };
-  records.set(song, {pick,listen});
+  playSong.onclick = () => { select(song); begin(); };
+  records.set(song, {row, pick, details});
 }
 function updateButtons() {
-  for (const [song, {pick, listen}] of records) {
-    const active = song === track && mode === 'preview';
+  for (const [song, {pick, details}] of records) {
     pick.setAttribute('aria-pressed', track === song);
-    listen.setAttribute('aria-pressed', active);
-    listen.setAttribute('aria-label', (active ? 'Stop ' : 'Preview ') + song.title);
-    listen.querySelector('use').setAttribute('href', active ? '#pause-icon' : '#play-icon');
+    const timing = Rhythm.timeline(song,level);
+    const seconds = Math.round(timing.end);
+    const bpm = timing.at(0).bpm + (song.tempos ? '–' + timing.at(timing.end).bpm : '');
+    details.textContent = song.composer + ' · ' + bpm + ' BPM · ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
+  }
+  $('#position').textContent = (PianoScores.indexOf(track)+1) + ' / ' + PianoScores.length;
+  // Keep keyboard selection in view without moving the page on small screens.
+  const list = $('#songs');
+  const {row} = records.get(track);
+  if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
+  if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
+    list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
   }
   start.disabled = mode === 'loading';
   start.querySelector('span').textContent = start.disabled ? 'Loading…' : 'Start track';
@@ -121,12 +125,17 @@ function drawNote(note, fraction, height) {
   node.style.transform = 'translateY(' + fraction * height + 'px)';
 }
 function lines(time) {
-  const beat = time * track.bpm / 60;
-  const distance = 60 / track.bpm / Rhythm.travel[level];
+  const {tick, bpm} = timeline.at(time);
+  const pickup = track.pickup || 0;
+  const beat = (tick - pickup) / 4;
+  if (ui.board.dataset.bpm !== String(bpm)) {
+    ui.board.dataset.bpm = bpm;
+    $('.now small').textContent = bpm + ' BPM · ' + level[0].toUpperCase()+level.slice(1);
+  }
   ui.board.style.setProperty('--pulse', Math.exp(-6 * (beat - Math.floor(beat))));
   for (const [i,line] of rules.entries()) {
     const n = Math.ceil(beat) + i;
-    const y = 1 - (n-beat)*distance;
+    const y = 1 - (timeline.seconds(n*4 + pickup)-time) / Rhythm.travel[level];
     line.hidden = y < 0;
     if (y < 0) continue;
     line.style.top = (100 * y) + '%';
@@ -164,23 +173,51 @@ function demo() {
 }
 new ResizeObserver(() => { if (mode === 'idle') demo(); }).observe(floor);
 
+function setTrack(song) {
+  track = song;
+  save('piano.track',track.id);
+  level = $('input[name="level"]:checked').value;
+  layout = $('input[name="layout"]:checked').value;
+  timeline = Rhythm.timeline(track, level);
+  delete ui.board.dataset.bpm;
+  notes = Rhythm.chart(track,level,layout,custom);
+  notes.forEach((n,i) => n.index = i);
+  $('.now use').setAttribute('href','#art-'+track.id);
+  $('.now strong').textContent = track.title;
+}
+
+function switchTrack(step) {
+  const song = PianoScores[(PianoScores.indexOf(track) + step + PianoScores.length) % PianoScores.length];
+  const active = mode !== 'idle';
+  const focusTrack = $('#songs').contains(document.activeElement);
+  if (mode === 'results') panel.close();
+  if (document.body.classList.contains('playing')) {
+    setTrack(song);
+    clearBoard();
+    ui.count.hidden = true;
+  } else {
+    select(song);
+    if (focusTrack) records.get(song).pick.focus({preventScroll:true});
+  }
+  if (active) begin();
+}
+
+$('#arrows button:first-child').onclick = () => switchTrack(-1);
+$('#arrows button:last-child').onclick = () => switchTrack(1);
+
 function select(song) {
   request++;
   cancelAnimationFrame(frame);
   audio.stop();
   mode = 'idle';
-  track = song;
-  save('track',track.id);
-  level = $('input[name="level"]:checked').value;
-  layout = $('input[name="layout"]:checked').value;
-  notes = Rhythm.chart(track,level,layout,custom);
-  notes.forEach((n,i) => n.index = i);
+  setTrack(song);
+  $('.track-heading').append($('#arrows'));
   document.body.classList.remove('playing');
   $('#live').hidden = true;
   ui.count.hidden = true;
   label(layout === 'custom' ? 'Use your practice keys. ␣ means space.' :
     matchMedia('(pointer: coarse)').matches ? 'Tap each pad when the note reaches the line.' :
-    'Press each key when it reaches the line.');
+    'Play the piano by pressing each key on the line.');
   $('#record').textContent = notes.length + ' notes · ' + (best() ? 'Best ' + best().toLocaleString() : 'No score yet');
   updateButtons();
   demo();
@@ -219,74 +256,66 @@ function feedback(result, time) {
   feedbackUntil = time + .55;
   scores();
 }
+function timeAt(stamp = performance.now()) {
+  return (stamp - playback.origin) / 1000;
+}
 function press(key, lane, stamp) {
   if (panel.open || mode === 'loading') return;
-  if (mode !== 'playing') {
+  if (mode === 'idle') {
     const i = lane ?? Rhythm.pads.indexOf(key);
     if (i < 0) return;
-    audio.unlock();
     pulse(i,true);
-    audio.tap(notes[i].pitch,'perfect');
+    const id = ++request;
+    audio.load().then(() => {
+      if (id === request && !panel.open) {
+        audio.mix();
+        audio.strike(notes.find(n => n.lane === i));
+      }
+    }).catch(() => { if (id === request) label('Piano unavailable. Check your connection.'); });
     return;
   }
-  const time = audio.time(stamp);
+  if (mode !== 'playing') return;
+  const time = timeAt(stamp);
   const index = lane ?? (layout === 'pads' ? Rhythm.pads.indexOf(key) : game.notes[game.next]?.lane);
-  if (time < playback.position - .16 || game.next === notes.length) {
+  if (time < playback.position - .2 || game.next === notes.length) {
     if (index >= 0) pulse(index, false);
     return;
   }
   const result = game.press(time,key,lane);
   if (!result) return;
+  if (result.note) audio.strike(result.note);
   const target = result.note?.lane ?? index;
   if (target >= 0) pulse(target, !!result.note);
-  audio.tap(result.note?.pitch, result.kind);
   feedback(result,time);
   render(time,game.next);
 }
 
 function tick() {
-  const time = audio.time();
-  if (time >= playback.end) return mode === 'preview' ? select(track) : finish();
-  if (mode === 'preview') {
-    while (notes[playback.next]?.time <= time) pulse(notes[playback.next++].lane, false);
-    render(time, playback.next);
-  } else {
-    const remaining = Math.ceil((playback.position - time) / playback.beat);
-    ui.count.hidden = remaining <= 0;
-    if (remaining > 0) ui.count.textContent = Math.min(4,remaining);
-    feedback(game.advance(time), time);
-    if (time > feedbackUntil && statusLine.textContent) label('');
-    render(time,game.next);
-    visualize();
-    ui.meter.style.transform = 'scaleX(' + Math.max(0,time/playback.end) + ')';
-  }
+  const time = timeAt();
+  if (time >= timeline.end) return finish();
+  const remaining = Math.ceil((playback.position - time) / playback.beat);
+  ui.count.hidden = remaining <= 0;
+  if (remaining > 0) ui.count.textContent = Math.min(4,remaining);
+  feedback(game.advance(time), time);
+  if (time > feedbackUntil && statusLine.textContent) label('');
+  render(time,game.next);
+  visualize();
+  ui.meter.style.transform = 'scaleX(' + Math.max(0,time/timeline.end) + ')';
   frame = requestAnimationFrame(tick);
 }
 
-async function begin(preview) {
+async function begin() {
   const id = ++request;
   cancelAnimationFrame(frame);
   audio.stop();
   mode = 'loading';
   updateButtons();
-  label('Loading ' + track.title + '…');
+  label('Loading piano…');
   try {
-    const decoded = await audio.load(track);
+    await audio.load();
     if (id !== request) return;
-    buffer = decoded;
     if (document.hidden) return select(track);
-    if (preview) {
-      mode = 'preview';
-      clearBoard();
-      const position = track.preview * 60 / track.bpm;
-      playback = audio.play(track, buffer, position, true);
-      playback.next = notes.findIndex(note => note.time >= position);
-      updateButtons();
-      label('Preview · ' + track.title);
-      tick();
-    } else {
-      play(0);
-    }
+    play(0);
   } catch (err) {
     if (id !== request) return;
     select(track);
@@ -301,20 +330,20 @@ function play(position) {
   mode = 'playing';
   document.body.classList.add('playing');
   $('#live').hidden = false;
-  $('.now use').setAttribute('href','#art-'+track.id);
-  $('.now strong').textContent = track.title;
-  $('.now small').textContent = track.bpm + ' BPM · ' + level[0].toUpperCase()+level.slice(1);
+  $('#pause').before($('#arrows'));
   clearBoard();
   scores();
   label('Hit the keys on the line');
   feedbackUntil = position;
-  playback = audio.play(track, buffer, position);
+  audio.mix();
+  const beat = 60 / timeline.at(position).bpm;
+  playback = { beat, position, origin: performance.now() + (4*beat - position)*1000 };
   tick();
 }
 function pause() {
   if (mode !== 'playing') return;
-  pausedAt = Math.max(playback.position, audio.time());
-  if (pausedAt >= playback.end - .08) return finish();
+  pausedAt = Math.max(playback.position, timeAt());
+  if (pausedAt >= timeline.end - .08) return finish();
   cancelAnimationFrame(frame);
   audio.stop();
   mode = 'paused';
@@ -373,19 +402,18 @@ panel.oncancel = e => { e.preventDefault(); mode === 'results' ? leave() : go();
 $('#pause').onclick = pause;
 $('#sound').onclick = () => {
   if (mode !== 'idle') select(track);
-  openPanel('Sound & timing');
+  openPanel('Piano sound');
 };
 function setSound(key,value) {
   const slider = $('#'+key);
   slider.value = value;
   audio.settings[key] = slider.valueAsNumber;
-  $('output[for="'+key+'"]').textContent = slider.value + (key === 'offset' ? ' ms' : '%');
+  $('output[for="'+key+'"]').textContent = slider.value + '%';
   audio.mix();
 }
 for (const [key,value] of Object.entries(audio.defaults)) {
   setSound(key, read(key) ?? value);
   $('#'+key).oninput = e => { setSound(key,e.target.value); save(key,e.target.value); };
-  $('#'+key).onchange = () => { audio.unlock(); audio.tap(76,'perfect'); };
 }
 $('#reset').onclick = () => {
   for (const [key,value] of Object.entries(audio.defaults)) { setSound(key,value); save(key,value); }
@@ -394,15 +422,21 @@ for (const input of document.querySelectorAll('#picker input')) {
   if (read(input.name) === input.value) input.checked = true;
   input.onchange = () => { save(input.name,input.value); select(track); };
 }
-start.onclick = () => begin(false);
+start.onclick = begin;
 document.addEventListener('keydown',e => {
+  if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (!panel.open || mode === 'results') &&
+      !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.target.closest('input')) {
+    e.preventDefault();
+    if (!e.repeat) switchTrack(e.key === 'ArrowLeft' ? -1 : 1);
+    return;
+  }
   if (e.isComposing || e.repeat || panel.open || e.metaKey || ((e.ctrlKey || e.altKey) && !e.getModifierState('AltGraph'))) return;
   if (e.key === 'Escape') {
     e.preventDefault();
     if (mode === 'playing') pause();
     else if (mode !== 'idle') select(track);
     else $('#sound').click();
-  } else if (e.key === 'Enter' && mode !== 'playing' && !e.target.closest('#sound, #back, .preview, .pad')) {
+  } else if (e.key === 'Enter' && mode !== 'playing' && !e.target.closest('#sound, #back, .play-song, #arrows, .pad')) {
     e.preventDefault();
     start.click();
   } else if (e.key.length === 1 && !(e.key === ' ' && e.target.closest('button,a,input'))) {
@@ -412,7 +446,11 @@ document.addEventListener('keydown',e => {
 });
 function hide() {
   if (mode === 'playing') pause();
-  else if (mode === 'preview' || mode === 'loading') select(track);
+  else if (mode === 'loading') select(track);
+  else if (mode === 'idle') {
+    request++;
+    audio.stop();
+  }
 }
 window.addEventListener('blur',hide);
 document.addEventListener('visibilitychange', () => { if (document.hidden) hide(); });

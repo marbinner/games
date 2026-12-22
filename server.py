@@ -21,7 +21,7 @@ RECENT_SAVES = 5
 PRACTICE_DAYS = 30
 ASSETS = {
     'rhythm.html', 'rhythm.css', 'rhythm.js', 'rhythm-ui.js', 'rhythm-audio.js',
-    'music/tracks.js', 'music/sun.mp3', 'music/night.mp3', 'music/nova.mp3',
+    'music/tracks.js', 'music/piano.mp3', 'music/CREDITS.txt', 'piano-scores.js',
     'falling.html', 'falling.js', 'falling-ui.js', 'falling.css',
     'index.html', 'math.html', 'game.js', 'math.js', 'practice.js', 'storage.js', 'fluency.js',
     'key-fluency.js', 'typing-storage.js', 'math.css', 'style.css', 'fonts/jetbrains-mono.woff2', 'fonts/LICENSE.txt',

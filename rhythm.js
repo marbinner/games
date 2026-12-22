@@ -1,4 +1,4 @@
-// Musical positions are sixteenths measured from the start of the recording.
+// Musical positions are sixteenths measured from the first strike.
 // Chart and scoring use seconds, independent of the animation frame rate.
 const Rhythm = (() => {
   const pads = 'dfjk';
@@ -6,24 +6,31 @@ const Rhythm = (() => {
   const travel = { easy: 2.05, normal: 1.72, expert: 1.45 };
   const windows = { easy: [.075, .135, .195], normal: [.055, .105, .155], expert: [.045, .085, .125] };
 
-  function chart(track, level, layout, enabled) {
-    const step = 15 / track.bpm;
-    const pitches = new Map(track.melody);
-    const end = track.bars * 16;
-    const ticks = [];
-    for (let tick = 0; tick <= end; tick++) {
-      const beat = tick % 4 === 0;
-      if (level === 'easy') {
-        if (beat) ticks.push(tick);
-      } else if (level === 'normal') {
-        // Follow the hook, filling long rests with the underlying drum pulse.
-        if (tick % 16 === 0 || (pitches.has(tick) && tick % 16 !== 15 && tick - ticks.at(-1) >= 2) ||
-            (beat && tick - ticks.at(-1) >= 4 && !pitches.has(tick+1))) ticks.push(tick);
-      } else if (pitches.has(tick) || (beat && !pitches.has(tick-1)) ||
-                 (tick % 2 === 0 && !pitches.has(tick-1) && !pitches.has(tick+1))) {
-        ticks.push(tick);
-      }
+  // Change the tempo without dropping notes from the melody. Use the same
+  // conversion for the chart, beat lines, count-in and song duration.
+  function timeline(track, level) {
+    const speed = { easy: .7, normal: 1, expert: 1.2 }[level];
+    const sections = [];
+    for (const [tick, base] of track.tempos || [[0,track.bpm]]) {
+      const prev = sections.at(-1);
+      const time = prev ? prev.time + (tick - prev.tick) * prev.step : 0;
+      const bpm = Math.round(base * speed);
+      sections.push({ tick, time, bpm, step: 15/bpm });
     }
+    function seconds(tick) {
+      const s = sections.findLast(s => s.tick <= tick) || sections[0];
+      return s.time + (tick - s.tick) * s.step;
+    }
+    function at(time) {
+      const s = sections.findLast(s => s.time <= time) || sections[0];
+      return { tick: s.tick + (time - s.time) / s.step, bpm: s.bpm };
+    }
+    const end = seconds(track.melody.at(-1)[0]) + 2.8;
+    return { seconds, at, end };
+  }
+
+  function chart(track, level, layout, enabled) {
+    const {seconds} = timeline(track, level);
     // Replays keep the same fingering. The melody's contour guides lane changes.
     let seed = track.bpm;
     const random = () => {
@@ -34,15 +41,14 @@ const Rhythm = (() => {
     const used = Array(4).fill(-Infinity);
     const keys = layout === 'letters' ? letters : enabled;
     let bag = [];
-    let pitch = track.melody[0][1];
-    for (const tick of ticks) {
-      const time = tick * step;
+    for (const [tick, pitch, bass, power] of track.melody) {
+      const time = seconds(tick);
       const last = notes.at(-1);
-      const previous = pitch;
-      pitch = pitches.get(tick) ?? pitch;
-      const direction = Math.sign(pitch - previous) || (random() < .5 ? -1 : 1);
+      if (last) last.duration = time - last.time;
+      const direction = Math.sign(pitch - (last?.pitch ?? pitch)) || (random() < .5 ? -1 : 1);
       const from = last?.lane ?? 0;
       const available = [0,1,2,3].filter(lane => lane !== from && time - used[lane] > .32);
+      if (!available.length) available.push(used.indexOf(Math.min(...used)));
       const target = from + direction * (random() < .6 ? 1 : 2);
       const lane = available.includes(target) ? target : available[Math.floor(random() * available.length)];
       used[lane] = time;
@@ -53,7 +59,7 @@ const Rhythm = (() => {
         if (bag.length > 1 && bag[i] === last?.key) i = (i+1) % bag.length;
         key = bag.splice(i, 1)[0];
       }
-      notes.push({ time, lane, key, pitch, tick });
+      notes.push({ time, lane, key, pitch, tick, bass, power, duration: 2.25 });
     }
     return notes;
   }
@@ -102,6 +108,6 @@ const Rhythm = (() => {
     return Object.assign(game, { advance, press, accuracy });
   }
 
-  return { chart, round, pads, travel };
+  return { timeline, chart, round, pads, travel };
 })();
 if (typeof module !== 'undefined') module.exports = Rhythm;

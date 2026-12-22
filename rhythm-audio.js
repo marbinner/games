@@ -1,22 +1,46 @@
-// A single audio clock drives playback, the count-in, visuals and judgement.
+// No sequencer. Only a strike from the player starts a buffer source.
 const Soundtrack = (() => {
-  let ctx, master, keys, bus, source, cached, current, analyser;
+  let ctx, master, room, bank, loading, analyser, impulse;
+  const voices = new Set();
   const bins = new Uint8Array(512);
-  const defaults = { volume: 75, clicks: 60, offset: 0 };
+  const defaults = { volume: 80, depth: 80, room: 32 };
   const settings = { ...defaults };
+
+  // A stereo room with a short predelay, leaving the direct attack intact.
+  function hall() {
+    const decay = ctx.createBuffer(2, Math.floor(ctx.sampleRate * 1.6), ctx.sampleRate);
+    for (let channel = 0; channel < 2; channel++) {
+      const samples = decay.getChannelData(channel);
+      let filtered = 0;
+      for (let i = Math.floor(.02*ctx.sampleRate); i < samples.length; i++) {
+        filtered = .65 * filtered + .35 * (2*Math.random() - 1);
+        samples[i] = filtered * Math.exp(-5*i/samples.length);
+      }
+    }
+    return decay;
+  }
 
   function unlock() {
     if (!ctx) {
       ctx = new AudioContext({ latencyHint: 'interactive' });
       master = ctx.createGain();
-      master.connect(ctx.destination);
+      const limiter = ctx.createDynamicsCompressor();
+      limiter.threshold.value = -9;
+      limiter.knee.value = 7;
+      limiter.ratio.value = 10;
+      limiter.attack.value = .002;
+      limiter.release.value = .18;
       analyser = ctx.createAnalyser();
       analyser.fftSize = bins.length * 2;
       analyser.smoothingTimeConstant = .74;
       analyser.minDecibels = -74;
       analyser.maxDecibels = -12;
-      keys = ctx.createGain();
-      keys.connect(master);
+      master.connect(limiter).connect(analyser).connect(ctx.destination);
+      room = ctx.createGain();
+      room.connect(master);
+      impulse = ctx.createConvolver();
+      impulse.buffer = hall();
+      impulse.connect(room);
       mix();
     }
     return ctx.resume();
@@ -24,8 +48,8 @@ const Soundtrack = (() => {
 
   function mix() {
     if (!ctx) return;
-    master.gain.setTargetAtTime(.88 * (settings.volume / 100) ** 1.5, ctx.currentTime, .01);
-    keys.gain.setTargetAtTime(settings.clicks / 100, ctx.currentTime, .008);
+    master.gain.setTargetAtTime(1.18 * (settings.volume / 100) ** 1.5, ctx.currentTime, .01);
+    room.gain.setTargetAtTime(settings.room / 100, ctx.currentTime, .01);
   }
 
   function spectrum() {
@@ -33,91 +57,74 @@ const Soundtrack = (() => {
     return bins;
   }
 
-  async function load(track) {
+  async function load() {
     await unlock();
-    if (cached?.id === track.id) return cached.buffer;
-    const response = await fetch('music/' + track.id + '.mp3');
-    if (!response.ok) throw new Error('Unable to load the track');
-    const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
-    cached = { id: track.id, buffer };
-    return buffer;
+    if (bank) return;
+    if (!loading) {
+      loading = (async () => {
+        const response = await fetch('music/piano.mp3');
+        if (!response.ok) throw new Error('Unable to load the piano');
+        const samples = await ctx.decodeAudioData(await response.arrayBuffer());
+        if (samples.duration < 137.95) throw new Error('Incomplete piano samples');
+        bank = samples;
+      })().finally(() => { loading = null; });
+    }
+    await loading;
   }
 
-  function tone(target, when, hz, gain, duration, ratio = 1, type = 'sine') {
-    const osc = ctx.createOscillator();
+  // make_piano.py packs two layers of 23 strikes (C1 to F#6) into
+  // three-second slots. Pitch shifting never exceeds a semitone.
+  function voice(when, pitch, hard, gain, hold, release) {
+    if (!gain) return;
+    const source = ctx.createBufferSource();
     const env = ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(hz * ratio, when);
-    osc.frequency.exponentialRampToValueAtTime(hz, when + .019);
-    env.gain.setValueAtTime(0, when);
-    env.gain.linearRampToValueAtTime(gain, when + .0025);
-    env.gain.exponentialRampToValueAtTime(.0001, when + duration);
-    osc.connect(env).connect(target);
-    osc.start(when);
-    osc.stop(when + duration);
+    const index = Math.round((pitch - 24) / 3);
+    source.buffer = bank;
+    source.playbackRate.value = 2 ** ((pitch - 24 - index * 3) / 12);
+    env.gain.value = gain;
+    env.gain.setTargetAtTime(0, when + hold, release);
+    source.connect(env);
+    env.connect(master);
+    env.connect(impulse);
+    voices.add(env);
+    source.onended = () => {
+      voices.delete(env);
+      env.disconnect();
+    };
+    source.start(when, (index + (hard ? 23 : 0)) * 3, 2.98);
+    source.stop(when + Math.min(2.79, hold + release*7));
   }
 
-  // A soft wooden attack and a short, tuned bell. They start on the input
-  // event itself so the feedback is immediate even between animation frames.
-  function tap(pitch, grade) {
-    if (!ctx || !settings.clicks) return;
-    const when = ctx.currentTime;
-    if (!pitch) return tone(keys, when, 115, .24, .075, 1.8, 'triangle');
-    const hz = 440 * 2 ** ((pitch - 69) / 12);
-    tone(keys, when, 940, .18, .035, 3.1, 'triangle');
-    tone(keys, when, hz, .32, .18, 1.015);
-    tone(keys, when, hz * 2, grade === 'perfect' ? .16 : .075, .127);
+  function strike({ pitch, bass, power, duration }) {
+    const now = ctx.currentTime;
+    const depth = settings.depth / 100;
+    const sustained = duration > 1.6;
+    const hold = Math.min(2.1, duration * .93);
+    const release = Math.min(.14, duration * .24 + .022);
+    const gain = (.56 + .32 * power) * (bass ? 1.08 : .95);
+    voice(now, pitch, power >= .77 || (bass && power >= .5), gain, hold, release);
+    // Octaves and accents share the same attack as the played melody.
+    if (pitch >= 55 && pitch-12 !== bass) {
+      voice(now, pitch-12, power >= .94, depth * gain * (.31 + power*.39), hold, release);
+    }
+    if (bass) {
+      const sustain = sustained ? 2.1 : Math.max(.34, Math.min(.7, duration * 1.75));
+      voice(now, bass, power >= .7, depth * gain * .91, sustain, .12);
+      if (bass+12 !== pitch && bass+12 !== pitch-12) {
+        voice(now, bass+12, false, depth * gain * .58, sustain, .105);
+      }
+    }
   }
 
   function stop() {
-    if (!source) return;
+    if (!ctx) return;
     const now = ctx.currentTime;
-    bus.gain.cancelScheduledValues(now);
-    bus.gain.setTargetAtTime(0, now, .006);
-    source.stop(now + .035);
-    source = null;
-    current = null;
-  }
-
-  function play(track, buffer, position = 0, preview = false) {
-    stop();
-    const beat = 60 / track.bpm;
-    const lead = ctx.currentTime + .09;
-    const start = lead + (preview ? 0 : 4*beat);
-    const end = preview ? Math.min(buffer.duration, position + 32*beat) : buffer.duration;
-    const origin = start - position;
-    bus = ctx.createGain();
-    bus.connect(master);
-    bus.connect(analyser);
-    bus.gain.setValueAtTime(1, ctx.currentTime);
-    if (!preview) {
-      for (let n = 0; n < 4; n++) {
-        tone(bus, lead + n*beat, n ? 880 : 1320, .35, .105, 1.35);
-        tone(bus, lead + n*beat, 235, .22, .115, 1.4, 'triangle');
-      }
+    for (const env of voices) {
+      env.gain.cancelScheduledValues(now);
+      env.gain.setTargetAtTime(0, now, .008);
     }
-    source = ctx.createBufferSource();
-    source.buffer = buffer;
-    const fade = ctx.createGain();
-    fade.gain.setValueAtTime(0, start);
-    fade.gain.linearRampToValueAtTime(1, start + (preview ? .06 : .002));
-    fade.gain.setValueAtTime(1, origin + end - (preview ? .65 : .025));
-    fade.gain.linearRampToValueAtTime(0, origin + end);
-    source.connect(fade).connect(bus);
-    source.start(start, position, end-position);
-    current = { origin, end, beat, position, preview };
-    return current;
+    room.gain.setValueAtTime(0, now);
   }
 
-  function time(stamp = performance.now()) {
-    // Translate a DOM input timestamp to the sample at the speakers. The
-    // fallback estimates the output position on devices without timestamps.
-    const output = ctx.getOutputTimestamp?.();
-    const audible = output?.contextTime > 0 && output.performanceTime > 0
-      ? output.contextTime + (stamp-output.performanceTime) / 1000
-      : ctx.currentTime - (ctx.baseLatency || 0) - (ctx.outputLatency || 0) + (stamp-performance.now()) / 1000;
-    return audible - current.origin - settings.offset / 1000;
-  }
-
-  return { settings, defaults, unlock, mix, load, play, stop, time, tap, spectrum };
+  return { settings, defaults, unlock, mix, load, strike, stop, spectrum };
 })();

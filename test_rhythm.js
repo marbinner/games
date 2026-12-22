@@ -2,32 +2,37 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const fs = require('node:fs');
 const Rhythm = require('./rhythm');
-const tracks = require('./music/tracks');
+const tracks = require('./piano-scores');
 
-test('recordings have reproducible charts aligned with their scores at every difficulty', () => {
-  assert.equal(new Set(tracks.map(t => t.id)).size, 3);
+test('every piano chart plays the complete melody with its own tempo and playable fingering', () => {
+  assert.equal(new Set(tracks.map(t => t.id)).size, 6);
+  assert.ok(fs.statSync('music/piano.mp3').size > 3000000);
   for (const track of tracks) {
-    assert.ok(fs.statSync('music/' + track.id + '.mp3').size > 1000000);
-    let count = 0;
-    const melody = new Map(track.melody);
+    let duration = Infinity;
     for (const level of ['easy','normal','expert']) {
       const notes = Rhythm.chart(track,level,'pads');
+      const timing = Rhythm.timeline(track,level);
       assert.deepEqual(notes, Rhythm.chart(track,level,'pads'));
       assert.equal(notes[0].time, 0);
-      assert.ok(Math.abs(notes.at(-1).time - track.bars * 240 / track.bpm) < 1e-8);
-      assert.ok(notes.length > count);
-      count = notes.length;
+      assert.equal(notes.length, track.melody.length);
+      assert.ok(timing.end < duration);
+      duration = timing.end;
+      assert.ok(notes.at(-1).time + notes.at(-1).duration < duration);
       const last = {};
       const round = Rhythm.round(notes,level);
       for (const [i,note] of notes.entries()) {
-        assert.ok(note.tick % 2 === 0 || melody.has(note.tick));
-        if (level === 'easy') assert.equal(note.tick, i * 4);
-        if (i > 0) assert.ok(notes[i-1].time < note.time);
+        const {tick,pitch,bass,power} = note;
+        assert.deepEqual([tick,pitch,bass,power], track.melody[i]);
+        assert.ok(pitch >= 24 && pitch <= 90);
+        assert.ok(!bass || (bass >= 24 && bass+12 <= 90));
+        assert.ok(power > 0 && power <= 1);
+        assert.ok(Math.abs(timing.at(note.time).tick - tick) < 1e-8);
+        assert.ok(note.duration > 0);
+        if (i > 0) assert.equal(notes[i-1].duration,note.time-notes[i-1].time);
         assert.equal(note.key,Rhythm.pads[note.lane]);
         assert.ok(note.key);
         assert.ok(note.time - (last[note.lane] ?? -1) > .32);
         last[note.lane] = note.time;
-        if (melody.has(note.tick)) assert.equal(note.pitch,melody.get(note.tick));
         assert.equal(round.press(note.time,note.key).kind,'perfect');
       }
       assert.equal(round.accuracy(), 100);
@@ -35,6 +40,28 @@ test('recordings have reproducible charts aligned with their scores at every dif
       assert.equal(round.score,100*notes.length);
     }
   }
+});
+
+test('Mountain King speeds up without jumping across tempo changes', () => {
+  const track = tracks.find(t => t.id === 'king');
+  const timing = Rhythm.timeline(track,'normal');
+  let previous = 0;
+  for (const [tick,bpm] of track.tempos) {
+    const time = timing.seconds(tick);
+    assert.ok(bpm > previous);
+    assert.equal(timing.at(time).bpm,bpm);
+    if (previous) assert.ok(Math.abs(time - timing.seconds(tick-4) - 60/previous) < 1e-8);
+    previous = bpm;
+  }
+});
+
+test('only correctly timed key presses return a strike to the piano', () => {
+  const notes = Rhythm.chart(tracks[0], 'normal', 'pads');
+  const round = Rhythm.round(notes, 'normal');
+  assert.equal(round.press(-.4,notes[0].key).note, undefined);
+  assert.equal(round.press(0,'x').note, undefined);
+  assert.equal(round.advance(.18).kind, 'missed');
+  assert.equal(round.press(notes[1].time,notes[1].key).note, notes[1]);
 });
 
 test('full keyboard charts use the requested characters, including spaces and case', () => {

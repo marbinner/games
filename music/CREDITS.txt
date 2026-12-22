@@ -1,0 +1,16 @@
+Rhythm Keys • Grand piano
+
+Salamander Grand Piano V3, recorded by Alexander Holm
+https://archive.org/details/SalamanderGrandPianoV3
+https://github.com/sfzinstruments/SalamanderGrandPiano
+
+The samples are licensed under Creative Commons Attribution 3.0 Unported.
+https://creativecommons.org/licenses/by/3.0/
+
+Source MP3 conversions by @audio-samples, version 1.0.5
+https://www.npmjs.com/package/@audio-samples/piano-mp3-velocity7
+https://www.npmjs.com/package/@audio-samples/piano-mp3-velocity13
+
+For this game, selections from layers 7 and 13 were trimmed, level-matched,
+faded and re-encoded into one stereo sample bank. The game transposes the
+samples and applies dynamics and room resonance when you press a key.

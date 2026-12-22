@@ -7,29 +7,39 @@ Press **Esc** to switch trainers, choose exercises or see your stats.
 ## Rhythm Keys
 
 Open [Rhythm Keys](https://marbinner.github.io/games/rhythm.html) from typing
-practice or the falling games. Preview a song with its play button, then
-choose **Start track**. After four clicks, press **D F J K** as each key
-crosses the line. You can also tap the four pads. Choose **a–z** for letters
-or **My keys** for your typing practice selection, including case and symbols.
-The space key appears as ␣.
+practice or the falling games. Use **←** and **→** to cycle through six songs.
+Switching during a round starts the new song with the same difficulty and keys.
+Choose **Start track**, press **Enter** or use a song’s play button. After the
+visual count-in, press **D F J K** or tap the pads as the notes cross the line.
+Choose **a–z** for letters or **My keys** for the characters selected in typing
+practice, including case and symbols. Space appears as ␣.
 
-Easy follows quarter notes. Normal follows the melody and drum pulse.
-Expert adds offbeats and fast fills. Perfect, Good and OK hits earn 100, 70
-and 40 points respectively. Accuracy divides the points earned by the maximum
-available, counting extra presses as additional attempts. The game records
-personal bests separately for each track, difficulty and key set in this
-browser. It leaves your practice history unchanged.
+You play every note. The piano sounds immediately on a hit. A missed note or
+a wrong key stays silent. Try the four pads on the selection screen to hear
+the instrument. **Esc** pauses the round and opens settings for volume, bass
+and room reverb. Some hits add lower notes at the same instant as the melody.
+Set **Bass & octaves** to zero to play just the melody.
 
-**Esc** pauses and opens sound settings. Adjust the timing offset if your
-speakers or headphones introduce a delay. Moving right delays the tiles
-and scoring windows relative to the recording. Resuming gives you a new
-four-beat count-in.
+All difficulties preserve the tune. Easy slows it down and gives you a wider
+timing window. Expert speeds it up and narrows the window. *In the Hall of
+the Mountain King* also accelerates every four bars. Perfect, Good and OK
+hits earn 100, 70 and 40 points respectively. Extra presses count as additional
+attempts in the accuracy calculation. Piano scores are saved separately by
+song, difficulty and key set in this browser. Earlier rhythm scores and
+typing practice history stay intact.
 
-Rhythm Keys loads audio over HTTP. Use the hosted page or the local server.
-The three original stereo tracks and their note timings are in `music/`.
-To regenerate them, run `python3 make_music.py` with NumPy, SciPy and
-ffmpeg with libmp3lame installed. Those tools are only needed to render
-the music.
+The arrangements in `piano-scores.js` include *Bella Ciao*, Grieg’s *In the
+Hall of the Mountain King*, *Drunken Sailor* and the three original melodies
+in `music/tracks.js`. The game loads one stereo sample bank over HTTP, so use
+the hosted site or local server. The samples come from Alexander Holm’s
+[Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano)
+under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+[Sample credits](music/CREDITS.txt) list the source packages and changes.
+To rebuild the bank, run `python3 make_piano.py path/to/velocity7/audio
+path/to/velocity13/audio` with NumPy and ffmpeg with libmp3lame installed.
+The original mixes are archived in `recordings/` outside the published site.
+`python3 make_music.py` regenerates those mixes and `music/tracks.js` and
+also requires SciPy.
 
 ## Falling games
 
