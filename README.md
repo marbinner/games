@@ -4,6 +4,25 @@ Play [mental math](https://marbinner.github.io/games/math.html) or
 [typing practice](https://marbinner.github.io/games/) in your browser.
 Press **Esc** to switch trainers, choose exercises or see your stats.
 
+## Falling games
+
+Open [Falling keys](https://marbinner.github.io/games/falling.html) or
+[Falling math](https://marbinner.github.io/games/falling.html?mode=math)
+from the corresponding practice menu. Type any visible key or product to
+start. A wrong entry resets the streak, but you can try again before the
+tile lands. Each landing costs one of three lives. The game speeds up as
+you score. At the end, review the three misses and press Enter to play again.
+
+Press **Esc** to pause or change the pace. Typing uses your selected practice
+keys by default (␣ means space). Math starts with 2–9 times 10–99 and also
+offers single-digit or mixed practice. Type the digits directly, using
+Backspace to edit. The game avoids showing two products where one answer
+starts with the other, so a complete answer always clears its tile.
+
+The falling games shuffle prompts independently of adaptive practice.
+Only their settings and best scores per drill and pace are saved in this
+browser. Rounds leave the practice models, reviews and stats unchanged.
+
 ## Adaptive typing
 
 Under **Esc → Characters**, choose any subset of printable ASCII, turn

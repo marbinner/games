@@ -32,18 +32,18 @@ const typingStorage = (() => {
     return [recent, older].map(key => parse(read(key))).filter(KeyFluency.valid);
   }
 
-  function load() {
+  function load(report = warn) {
     const raw = read(current);
     const state = parse(raw);
     needsSnapshot = !read(recent);
-    warn();
+    report();
     if (KeyFluency.valid(state)) return state;
     const backup = backups()[0];
     if (backup) {
-      warn('Recovered typing progress from a browser backup. Check Stats before continuing.');
+      report('Recovered typing progress from a browser backup. Check Stats before continuing.');
       return backup;
     }
-    if (raw) warn('Could not read typing progress. You can import a backup in Stats.');
+    if (raw) report('Could not read typing progress. You can import a backup in Stats.');
     return KeyFluency.initial(read(prefix + 'characters'), read(prefix + 'adaptive'), parse(read(prefix + 'stats')));
   }
 

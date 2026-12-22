@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+  <meta name="theme-color" content="#111217">
+  <title>Falling keys</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="falling.css">
+  <script defer src="key-fluency.js"></script>
+  <script defer src="typing-storage.js"></script>
+  <script defer src="falling.js"></script>
+  <script defer src="falling-ui.js"></script>
+</head>
+<body>
+  <nav aria-label="Game controls">
+    <a id="classic" href="index.html">
+      <svg viewBox="0 0 24 24"><path d="m10 5-7 7 7 7M3 12h18"/></svg>
+      Practice
+    </a>
+    <div class="modes">
+      <a id="keys" href="falling.html">
+        <svg viewBox="0 0 24 24"><rect x="1.5" y="5" width="21" height="14" rx="3"/><path d="M6 9h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M6 12h.1m3.9 0h.1m3.9 0h.1m3.9 0h.1M8 15h8"/></svg>
+        Typing
+      </a>
+      <a id="math" href="falling.html?mode=math">
+        <svg viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></svg>
+        Math
+      </a>
+    </div>
+    <button id="menu" aria-haspopup="dialog" aria-keyshortcuts="Escape" title="Settings (Esc)">
+      <svg class="sliders" viewBox="0 0 24 24"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+      <svg class="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg>
+      <span>Settings</span>
+    </button>
+  </nav>
+  <main>
+    <div class="hud">
+      <div>Score <b id="score">0</b></div>
+      <div>Streak <b id="streak">0</b></div>
+      <div id="lives" role="img" aria-label="3 lives">
+        <svg viewBox="0 0 24 24"><path id="heart" d="M12 21 3 12C-3 5 6-1 12 6 18-1 27 5 21 12Z"/></svg>
+        <svg viewBox="0 0 24 24"><use href="#heart"/></svg>
+        <svg viewBox="0 0 24 24"><use href="#heart"/></svg>
+      </div>
+    </div>
+    <div id="sky">
+      <div id="field" aria-live="off"></div>
+      <div class="floor"></div>
+    </div>
+    <div id="prompt" role="status"></div>
+    <input id="typing" aria-label="Type a falling key" aria-describedby="prompt"
+      autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+  </main>
+  <dialog aria-labelledby="heading">
+    <h1 id="heading"></h1>
+    <section id="results" hidden>
+      <div class="totals">
+        <span>Score<b id="total"></b></span>
+        <span>Top streak<b id="longest"></b></span>
+        <span>Best score<b id="best"></b></span>
+      </div>
+      <div id="missed"></div>
+    </section>
+    <section id="settings">
+      <fieldset>
+        <legend>Pace</legend>
+        <div class="choices">
+          <label><input type="radio" name="pace" value="relaxed">Relaxed</label>
+          <label><input type="radio" name="pace" value="normal" checked>Normal</label>
+          <label><input type="radio" name="pace" value="fast">Fast</label>
+        </div>
+      </fieldset>
+      <fieldset id="drills" hidden>
+        <legend>Multiplication</legend>
+        <div class="choices">
+          <label><input type="radio" name="drill" value="single">7 × 8</label>
+          <label><input type="radio" name="drill" value="double" checked>7 × 38</label>
+          <label><input type="radio" name="drill" value="mixed">Mixed</label>
+        </div>
+      </fieldset>
+      <fieldset id="characters" hidden>
+        <legend>Characters</legend>
+        <div class="choices">
+          <label><input type="radio" name="drill" value="practice">My keys</label>
+          <label><input type="radio" name="drill" value="letters">a–z</label>
+          <label><input type="radio" name="drill" value="numbers">0–9</label>
+        </div>
+        <small>My keys uses your selection from typing practice.</small>
+      </fieldset>
+      <p id="rules"></p>
+    </section>
+    <div class="actions">
+      <button id="secondary"></button>
+      <button id="play"></button>
+    </div>
+  </dialog>
+</body>
+</html>
