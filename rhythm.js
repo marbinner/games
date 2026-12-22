@@ -95,45 +95,80 @@ const Rhythm = (() => {
   function round(notes, level) {
     const [perfect, good, limit] = windows[level];
     const game = { notes, next: 0, score: 0, combo: 0, best: 0,
-      perfect: 0, good: 0, close: 0, missed: 0, faults: 0, drift: 0 };
+      perfect: 0, good: 0, close: 0, missed: 0, faults: 0, drift: 0, error: 0 };
+    const missed = new Set();
+
     function miss() {
+      const note = notes[game.next++];
+      missed.add(note);
       game.missed++;
       game.combo = 0;
-      return { note: notes[game.next++], kind: 'missed' };
+      return { note, kind: 'missed', points: 0 };
     }
     function advance(now) {
       let result;
-      while (game.next < notes.length && now - notes[game.next].time > limit) result = miss();
+      while (game.next < notes.length && now > notes[game.next].time + limit) result = miss();
       return result;
     }
+
+    // Playback is independent of judgement. Look on both sides of the hit
+    // line, including notes that have already disappeared or been played.
+    function soundAt(now, key, lane) {
+      let nearest;
+      for (const note of notes) {
+        if (lane == null ? note.key !== key : note.lane !== lane) continue;
+        if (!nearest || Math.abs(note.time-now) < Math.abs(nearest.time-now)) nearest = note;
+        if (note.time >= now) break;
+      }
+      return nearest;
+    }
+
     function press(now, key, lane) {
-      advance(now);
-      const first = notes[game.next];
-      if (!first) return;
+      const expired = advance(now);
       const matches = note => lane == null ? note.key === key : note.lane === lane;
-      // A late, skipped note cannot block a well-timed following note.
-      while (now > notes[game.next].time && !matches(notes[game.next]) &&
-             notes[game.next+1]?.time <= now + limit && matches(notes[game.next+1])) miss();
-      const note = notes[game.next];
-      const delta = now - note.time;
-      if (delta < -limit || !matches(note)) {
+      // In a fast run several notes can share a scoring window. Prefer the
+      // closest matching strike without skipping an upcoming note.
+      let target = -1;
+      for (let i = game.next; i < notes.length; i++) {
+        const delta = now - notes[i].time;
+        if (now < notes[i].time - limit) break;
+        if (matches(notes[i]) && (target < 0 || Math.abs(delta) < Math.abs(now - notes[target].time))) target = i;
+        if (delta <= 0) break;
+      }
+      if (target < 0) {
+        const sound = soundAt(now, key, lane);
+        const delta = sound && now - sound.time;
+        // A press just after expiry is already worth zero. Do not count
+        // that same missed note a second time as an extra attempt.
+        if (sound && delta > limit && delta <= .4 && missed.delete(sound)) {
+          return { sound, kind: 'late', points: 0, delta };
+        }
+        if (game.next === notes.length) return { sound, kind: expired ? 'missed' : 'extra', points: 0 };
         game.combo = 0;
         game.faults++;
-        return { kind: delta < -limit ? 'early' : 'wrong' };
+        if (sound === notes[game.next] && delta < -limit) return { sound, kind: 'early', points: 0, delta };
+        return { sound, kind: 'wrong', points: 0 };
       }
-      const gap = Math.abs(delta);
+      while (game.next < target) miss();
+      const note = notes[game.next++];
+      const delta = now - note.time;
+      // Use the same millisecond precision as the feedback and summary.
+      // Every accepted hit earns at least one point.
+      const gap = Math.round(Math.abs(delta) * 1000) / 1000;
+      const points = Math.max(1, Math.round(100 * (1 - gap / limit)));
       const kind = gap <= perfect ? 'perfect' : gap <= good ? 'good' : 'close';
-      game.next++;
       game[kind]++;
       game.best = Math.max(game.best, ++game.combo);
-      game.score += { perfect: 100, good: 70, close: 40 }[kind];
+      game.score += points;
       game.drift += delta;
-      return { note, kind, delta };
+      game.error += Math.abs(delta);
+      return { note, sound: note, kind, delta, points };
     }
     function accuracy() {
-      return game.next ? game.score / (game.next + game.faults) : 0;
+      const attempts = game.next + game.faults;
+      return attempts ? game.score / attempts : 0;
     }
-    return Object.assign(game, { advance, press, accuracy });
+    return Object.assign(game, { advance, press, accuracy, soundAt, perfectWindow: perfect, goodWindow: good, limit });
   }
 
   return { timeline, chart, round, pads, travel, rows, position };
