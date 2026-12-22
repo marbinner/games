@@ -29,14 +29,20 @@
     </svg>
   </button>
   <a class="switch-trainer" href="math.html">Math practice <span aria-hidden="true">→</span></a>
-  <a class="falling-link" href="falling.html">Falling keys <span aria-hidden="true">↓</span></a>
+  <div class="falling-link game-links">
+    <a href="falling.html">Falling keys ↓</a>
+    <a href="rhythm.html">Rhythm Keys ♪</a>
+  </div>
   <p id="save-notice" role="status" hidden></p>
 
   <dialog aria-label="Practice settings">
     <header>
       <button id="charactersTab" aria-controls="groups" aria-pressed="true">Characters</button>
       <button id="statsTab" aria-controls="stats" aria-pressed="false">Stats</button>
-      <a href="falling.html">Falling keys <span aria-hidden="true">↓</span></a>
+      <div class="game-links">
+        <a href="falling.html">Falling keys <span aria-hidden="true">↓</span></a>
+        <a href="rhythm.html">Rhythm Keys <span aria-hidden="true">♪</span></a>
+      </div>
       <button class="icon" id="close" aria-label="Cancel" autofocus>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6"/></svg>
       </button>
