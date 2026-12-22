@@ -52,7 +52,8 @@ test('products are unambiguous, exclude 1 and can be cleared in any order', () =
     const game = Falling.create({ drill, random: random(47) });
     const widths = new Set();
     for (let i = 0; i < 1500; i++) {
-      if (game.tiles.length < 3) game.advance(drill === 'single' ? 700 : 1400);
+      // Keep the simulated player in step with the increasing speed.
+      if (game.tiles.length < 3) game.advance((drill === 'single' ? 700 : 1400) / (1 + i / 30));
       const tile = game.tiles[i % game.tiles.length];
       const [a, b] = tile.label.split(' × ').map(Number);
       widths.add(String(b).length);
@@ -69,6 +70,51 @@ test('products are unambiguous, exclude 1 and can be cleared in any order', () =
     }
     assert.deepEqual([...widths].sort(), drill === 'mixed' ? [1, 2] : [drill === 'single' ? 1 : 2]);
     assert.equal(game.score, 1500);
+  }
+});
+
+test('math mixes all chosen sizes evenly with correct, unambiguous answers', () => {
+  for (const ids of [Falling.exercises, ['mul12', 'sub21', 'add11'], ['add22'], ['sub11']]) {
+    const game = Falling.create({ drill: ids.join(','), random: random(9) });
+    let zero = false;
+    for (let pass = 0; pass < 150; pass++) {
+      const seen = [];
+      for (let i = 0; i < ids.length; i++) {
+        const [tile, other] = game.tiles;
+        const [a, op, b] = tile.label.split(' ');
+        seen.push({ '×': 'mul', '+': 'add', '−': 'sub' }[op] + a.length + b.length);
+        const expected = op === '+' ? Number(a) + Number(b) : op === '−' ? a - b : a * b;
+        assert.equal(String(expected), tile.answer);
+        assert.ok(expected >= 0);
+        if (expected === 0) zero = true;
+        assert.ok(!tile.answer.startsWith(other.answer) && !other.answer.startsWith(tile.answer));
+        clear(game, tile);
+      }
+      assert.deepEqual(seen.sort(), [...ids].sort());
+    }
+    if (ids.length === 1 && ids[0] === 'sub11') assert.ok(zero);
+  }
+});
+
+test('saved multiplication presets keep their score keys and custom mixes round-trip', () => {
+  for (const name of ['single', 'double', 'mixed', 'mul22,add11,sub21']) {
+    assert.equal(Falling.drillName(Falling.selected(name)), name);
+  }
+  assert.deepEqual(Falling.selected('mixed'), ['mul11', 'mul12']);
+  assert.deepEqual(Falling.selected('sub11,invalid,add22,sub11'), ['add22', 'sub11']);
+  assert.throws(() => Falling.create({ drill: '' }), /at least one/);
+});
+
+test('math keeps accelerating past 24 points across all paces', () => {
+  for (const pace of Object.keys(Falling.paces)) {
+    const game = Falling.create({ pace, random: random(92) });
+    for (const score of [0, 24, 30, 60, 120]) {
+      while (game.score < score) clear(game, game.tiles[0]);
+      const y = game.tiles[0].y;
+      game.advance(100);
+      const expected = 100 / 3600 * .32 * Falling.paces[pace] * (1 + score / 30);
+      assert.ok(Math.abs(game.tiles[0].y - y - expected) < 1e-10);
+    }
   }
 });
 

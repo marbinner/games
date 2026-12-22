@@ -26,7 +26,7 @@ if (math) {
   document.body.classList.add('math');
   $('#classic').href = 'math.html';
   typing.inputMode = 'numeric';
-  typing.setAttribute('aria-label', 'Type a product');
+  typing.setAttribute('aria-label', 'Type an answer');
 }
 $('#rules').textContent = (math
   ? 'Type the answer to any tile. Use Backspace to edit. '
@@ -45,13 +45,21 @@ function preference(name, options) {
   return options.includes(value) ? value : options[0];
 }
 let pace = preference('pace', ['normal', 'relaxed', 'fast']);
-let drill = preference('drill', math ? ['double', 'single', 'mixed'] : Object.keys(keySets));
+let drill = math ? Falling.drillName(Falling.selected(read('drill') || 'double')) || 'double'
+  : preference('drill', Object.keys(keySets));
 let round;
 let running = false;
 let lastFrame;
 let frame;
 let feedbackTimer;
 const nodes = new Map();
+const colors = ['#ffc178', '#9ecbff', '#85e2c0', '#c6aeff', '#ff9eac', '#f5df79', '#79e1ea'];
+
+function unused(options, property) {
+  const used = [...nodes.values()].map(node => node.dataset[property]);
+  const available = options.filter(value => !used.includes(value));
+  return available[Math.floor(Math.random() * available.length)];
+}
 
 function newRound() {
   running = false;
@@ -72,13 +80,20 @@ function draw() {
     if (!node) {
       node = document.createElement('div');
       node.className = 'tile';
-      node.dataset.lane = tile.lane;
+      node.dataset.color = math ? unused(colors, 'color') : colors[tile.lane];
+      node.style.setProperty('--color', node.dataset.color);
+      if (math) node.dataset.tilt = unused(['-6', '-3', '3', '6'], 'tilt');
       node.style.left = (tile.lane + .5) * 100 / (math ? 3 : 5) + '%';
       node.textContent = tile.label;
       nodes.set(tile, node);
       field.append(node);
     }
     node.style.top = (100 * tile.y) + '%';
+    if (math) {
+      // Level each tile at the boundaries so its edge meets the floor on time.
+      const tilt = Number(node.dataset.tilt) * Math.min(1, tile.y * 20, (1 - tile.y) * 6);
+      node.style.setProperty('--tilt', tilt + 'deg');
+    }
     node.style.setProperty('--trail', Math.max(0, Math.min(1, (tile.y - .05) * 6)));
     node.classList.toggle('faded', !!round.input && !tile.answer.startsWith(round.input));
   }
@@ -105,7 +120,7 @@ function updateHud(wrong) {
   clearTimeout(feedbackTimer);
   promptLine.classList.toggle('wrong', !!wrong);
   if (!running) {
-    promptLine.textContent = math ? 'Type any product to start' : 'Type any falling key to start';
+    promptLine.textContent = math ? 'Type any answer to start' : 'Type any falling key to start';
   } else {
     promptLine.textContent = wrong === ' ' ? '␣' : wrong || round.input || '';
     if (wrong) feedbackTimer = setTimeout(() => updateHud(), 320);
@@ -196,13 +211,25 @@ document.addEventListener('keydown', event => {
   }
 });
 
-const choice = name => $(`input[name="${name}"]:checked`).value;
+const boxes = [...document.querySelectorAll('#drills input')];
+const toggleAll = $('#toggle-all');
+function choice(name) {
+  if (math && name === 'drill') return Falling.drillName(boxes.filter(b => b.checked).map(b => b.value));
+  return $(`input[name="${name}"]:checked`).value;
+}
 const changed = () => choice('drill') !== drill || choice('pace') !== pace;
 function updateAction() {
+  toggleAll.textContent = boxes.every(b => b.checked) ? 'Clear all' : 'Select all';
+  play.disabled = !choice('drill');
   play.textContent = round.over ? 'Play again' : running ? (changed() ? 'Restart' : 'Resume') : 'Play';
   if ($('#results').hidden) secondary.textContent = running && !round.over && !changed() ? 'Restart' : 'Cancel';
 }
 dialog.onchange = updateAction;
+toggleAll.onclick = () => {
+  const select = !boxes.every(b => b.checked);
+  for (const box of boxes) box.checked = select;
+  updateAction();
+};
 
 function showMenu(results = false) {
   cancelAnimationFrame(frame);
@@ -211,7 +238,12 @@ function showMenu(results = false) {
   $('#settings').hidden = results;
   $('#results').hidden = !results;
   $(`input[name="pace"][value="${pace}"]`).checked = true;
-  $(`input[name="drill"][value="${drill}"]`).checked = true;
+  if (math) {
+    const selected = Falling.selected(drill);
+    for (const box of boxes) box.checked = selected.includes(box.value);
+  } else {
+    $(`input[name="drill"][value="${drill}"]`).checked = true;
+  }
   if (results) {
     const name = 'best.' + drill + '.' + pace;
     const best = Math.max(round.score, Number(read(name)) || 0);

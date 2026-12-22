@@ -109,9 +109,9 @@ main {
   mask-image: linear-gradient(90deg, transparent, black 9%, black 91%, transparent);
 }
 .tile {
-  --ink: #ffc178;
+  --ink: var(--color);
   position: absolute;
-  transform: translateX(-50%);
+  transform: translateX(-50%) rotate(var(--tilt, 0deg));
   height: var(--size);
   min-width: var(--size);
   padding: 0 .37em .08em;
@@ -127,10 +127,6 @@ main {
   transition: opacity .1s;
 }
 .math .tile { min-width: calc(2.25 * var(--size)); font-size: calc(.46 * var(--size)); }
-.tile[data-lane="1"] { --ink: #9ecbff; }
-.tile[data-lane="2"] { --ink: #85e2c0; }
-.tile[data-lane="3"] { --ink: #c6aeff; }
-.tile[data-lane="4"] { --ink: #ff9eac; }
 .tile::before {
   content: "";
   position: absolute;
@@ -157,8 +153,8 @@ main {
 .tile.landed { --ink: #ff878b; animation: land .72s ease-out forwards; z-index: 1; }
 .tile:is(.hit, .landed)::before, .tile:is(.hit, .landed)::after { display: none; }
 @keyframes pop {
-  45% { transform: translateX(-50%) scale(1.14); opacity: .7; }
-  to { transform: translateX(-50%) scale(.7); opacity: 0; }
+  45% { transform: translateX(-50%) rotate(var(--tilt, 0deg)) scale(1.14); opacity: .7; }
+  to { transform: translateX(-50%) rotate(var(--tilt, 0deg)) scale(.7); opacity: 0; }
 }
 @keyframes land {
   15% { transform: translate(-50%, -16%); }
@@ -186,7 +182,10 @@ main {
 .running #prompt.wrong { color: #ff878b; }
 
 dialog { width: min(395px, 94vw); }
+.math dialog:has(#settings:not([hidden])) { width: min(454px, 96vw); }
 dialog[open] { gap: 22px; }
+#settings { overflow-y: auto; margin: -4px; padding: 4px; scrollbar-width: thin; }
+.actions { flex-shrink: 0; }
 h1 { font-size: 24px; font-weight: 600; letter-spacing: -.6px; margin: 0; }
 fieldset { padding: 0; margin: 0 0 20px; border: 0; min-width: 0; }
 legend { padding: 0; font-size: 14px; margin-bottom: 9px; }
@@ -202,10 +201,18 @@ legend { padding: 0; font-size: 14px; margin-bottom: 9px; }
 .choices input { position: absolute; opacity: 0; }
 .choices label:has(:checked) { background: #48372a; color: #ffca8d; }
 .choices label:has(:focus-visible) { outline: 2px solid var(--accent); }
+#drills { position: relative; }
+#toggle-all { position: absolute; right: 0; top: -29px; color: var(--accent); font-size: 13px; }
+#drills .choices { align-items: center; margin-bottom: 6px; }
+#drills .choices span { width: 68px; color: #c6c7d2; font-size: 13px; }
+#drills label { font: 500 14px var(--mono); position: relative; }
+#drills label:has(:checked) { box-shadow: inset 0 0 0 1px #ffbb6966; }
+#drills input { inset: 0; width: 100%; height: 100%; }
 dialog p, dialog small { font-size: 13px; color: #adaeba; line-height: 1.5; margin: 0; }
 dialog small { display: block; margin-top: 9px; }
 .actions { display: flex; gap: 12px; }
 #play { background: var(--accent); color: #251b11; font-weight: 600; }
+#play:disabled { opacity: .4; cursor: default; }
 .actions button:hover, .choices label:hover { filter: brightness(1.15); }
 .totals, #missed { display: flex; align-items: center; justify-content: space-around; text-align: center; }
 .totals span { color: #adaeba; font-size: 13px; }
@@ -224,6 +231,10 @@ dialog small { display: block; margin-top: 9px; }
   #sky { --size: min(15cqw, 19cqh); }
   .math #sky { --size: min(12.5cqw, 19cqh); }
 }
+@media (max-width: 430px) {
+  #drills .choices span { width: 54px; font-size: 12px; }
+  #drills label { font-size: clamp(11px, 3.4vw, 14px); }
+}
 @media (max-height: 540px) {
   nav { height: 48px; }
   .hud { height: 34px; }
@@ -235,6 +246,7 @@ dialog small { display: block; margin-top: 9px; }
   dialog small, dialog p { font-size: 12px; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .tile { --tilt: 0deg !important; }
   .tile.hit { visibility: hidden; animation: none; }
   .tile.landed { animation: none; }
   .tile::after { display: none; }

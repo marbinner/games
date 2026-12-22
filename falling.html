@@ -72,12 +72,27 @@
         </div>
       </fieldset>
       <fieldset id="drills" hidden>
-        <legend>Multiplication</legend>
+        <legend>Exercises</legend>
+        <button id="toggle-all" type="button">Select all</button>
         <div class="choices">
-          <label><input type="radio" name="drill" value="single">7 × 8</label>
-          <label><input type="radio" name="drill" value="double" checked>7 × 38</label>
-          <label><input type="radio" name="drill" value="mixed">Mixed</label>
+          <span>Multiply</span>
+          <label><input type="checkbox" value="mul11">7 × 8</label>
+          <label><input type="checkbox" value="mul12" checked>7 × 38</label>
+          <label><input type="checkbox" value="mul22">24 × 38</label>
         </div>
+        <div class="choices">
+          <span>Add</span>
+          <label><input type="checkbox" value="add11">7 + 8</label>
+          <label><input type="checkbox" value="add12">7 + 38</label>
+          <label><input type="checkbox" value="add22">24 + 38</label>
+        </div>
+        <div class="choices">
+          <span>Subtract</span>
+          <label><input type="checkbox" value="sub11">8 − 7</label>
+          <label><input type="checkbox" value="sub21">38 − 7</label>
+          <label><input type="checkbox" value="sub22">38 − 24</label>
+        </div>
+        <small>Choose one or more to mix them evenly.</small>
       </fieldset>
       <fieldset id="characters" hidden>
         <legend>Characters</legend>
