@@ -4,7 +4,10 @@ set -eu
 cd "$(dirname "$0")"
 git fetch --no-tags origin refs/heads/gh-pages
 parent=$(git rev-parse FETCH_HEAD)
-tree=$(git ls-tree HEAD -- .nojekyll index.html math.html falling.html key-fluency.js typing-storage.js game.js math.js fluency.js storage.js practice.js falling.js falling-ui.js style.css math.css falling.css fonts | git mktree)
+tree=$(git ls-tree HEAD -- .nojekyll index.html math.html falling.html rhythm.html \
+  key-fluency.js typing-storage.js game.js math.js fluency.js storage.js practice.js \
+  falling.js falling-ui.js rhythm.js rhythm-ui.js rhythm-audio.js \
+  style.css math.css falling.css rhythm.css fonts music | git mktree)
 if [ "$tree" = "$(git rev-parse "$parent^{tree}")" ]; then
   echo 'Pages already has these files.'
   exit 0

@@ -4,6 +4,33 @@ Play [mental math](https://marbinner.github.io/games/math.html) or
 [typing practice](https://marbinner.github.io/games/) in your browser.
 Press **Esc** to switch trainers, choose exercises or see your stats.
 
+## Rhythm Keys
+
+Open [Rhythm Keys](https://marbinner.github.io/games/rhythm.html) from typing
+practice or the falling games. Preview a song with its play button, then
+choose **Start track**. After four clicks, press **D F J K** as each key
+crosses the line. You can also tap the four pads. Choose **a–z** for letters
+or **My keys** for your typing practice selection, including case and symbols.
+The space key appears as ␣.
+
+Easy follows quarter notes. Normal follows the melody and drum pulse.
+Expert adds offbeats and fast fills. Perfect, Good and OK hits earn 100, 70
+and 40 points respectively. Accuracy divides the points earned by the maximum
+available, counting extra presses as additional attempts. The game records
+personal bests separately for each track, difficulty and key set in this
+browser. It leaves your practice history unchanged.
+
+**Esc** pauses and opens sound settings. Adjust the timing offset if your
+speakers or headphones introduce a delay. Moving right delays the tiles
+and scoring windows relative to the recording. Resuming gives you a new
+four-beat count-in.
+
+Rhythm Keys loads audio over HTTP. Use the hosted page or the local server.
+The three original stereo tracks and their note timings are in `music/`.
+To regenerate them, run `python3 make_music.py` with NumPy, SciPy and
+ffmpeg with libmp3lame installed. Those tools are only needed to render
+the music.
+
 ## Falling games
 
 Open [Falling keys](https://marbinner.github.io/games/falling.html) or
@@ -173,8 +200,8 @@ drive failure, put the second copy on a separate mounted drive by running
    Check **Esc → Stats** before continuing practice.
 
 Run `python3 -m unittest -v` for the storage tests and
-`node --test test_fluency.js test_key_fluency.js` for both trainers' selector
-and review tests. Tests use temporary data.
+`node --test test_*.js` for the practice, falling and rhythm tests.
+Tests use temporary data.
 
 ## Optional encrypted GitHub backups
 
