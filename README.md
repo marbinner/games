@@ -13,8 +13,9 @@ the first result. Accents are optional. Use **←** and **→** to cycle through
 songs. Switching during a round starts the new song with the same difficulty
 and keys.
 Choose **Start track**, press **Enter** or use a song’s play button. After the
-visual count-in, type each key when its bottom edge reaches the line.
-On a touchscreen, tap the matching column in the guide.
+visual count-in, **press when the tile’s bottom edge meets the white line**.
+The outline in the next lane lights up as the tile fits inside it. On a
+touchscreen, tap the matching column in the guide.
 
 The ten lanes follow a US QWERTY keyboard. The first holds **Q A Z**, the
 second holds **W S X**, and so on. Blue means the Q row, mint the A row,
@@ -25,19 +26,26 @@ and symbols. Shifted characters share a position with their base key.
 Punctuation beyond the ten columns uses the nearest outer lane. Space appears
 as a purple ␣ in the fifth lane.
 
-You play every note. The piano sounds immediately on a hit. A missed note or
-a wrong key stays silent. Try the keys on the selection screen to hear
-the instrument. **Esc** pauses the round and opens settings for volume, bass
-and room reverb. Some hits add lower notes at the same instant as the melody.
+Every playable key sounds immediately, even during the count-in or if you
+earn zero points. Outside the scoring window you hear the nearest note in
+time assigned to that key or tapped column. Skipped notes stay silent.
+Try the keys on the selection screen to hear the instrument. **Esc** pauses
+the round and opens settings for volume, bass and room reverb.
+Some hits add lower notes at the same instant as the melody.
 Set **Bass & octaves** to zero to play just the melody.
 
-All difficulties preserve the tune. Easy slows it down and gives you a wider
-timing window. Expert speeds it up and narrows the window. *In the Hall of
-the Mountain King* also accelerates every four bars. Perfect, Good and OK
-hits earn 100, 70 and 40 points respectively. Extra presses count as additional
-attempts in the accuracy calculation. Piano scores are saved separately by
-song, difficulty and key set in this browser. Earlier rhythm scores and
-typing practice history stay intact.
+The ideal strike earns **100 points**. Points fall evenly with distance
+from the line, down to 50 halfway to either edge of the timing window and
+zero outside it. The meter below the keys shows how early or late you were
+in milliseconds. Accuracy is your average points per attempt, including
+misses and extra presses. The results show both the average size of your
+timing errors and whether you tend to play early or late.
+
+Easy slows the tune and allows 195 ms on either side of the line. Normal
+allows 155 ms. Expert speeds it up and allows 125 ms. *In the Hall of the
+Mountain King* also accelerates every four bars. Timing scores are saved
+separately by song, difficulty and key set in this browser. Earlier rhythm
+scores and typing practice history stay intact.
 
 Try *Korobeiniki*, *Drowsy Maggie* or *Hava Nagila* for accelerating rounds.
 *Moonlight Sonata* and *Gymnopédie No. 1* offer a slower pace. The classical

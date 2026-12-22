@@ -25,7 +25,6 @@ let mode = 'idle';
 let request = 0;
 let frame;
 let pausedAt = 0;
-let feedbackUntil = 0;
 let boardHeight = 0;
 let lastSpectrum = -Infinity;
 const records = new Map();
@@ -37,13 +36,18 @@ const rules = [];
 const spectrum = [];
 const visible = new Map();
 const keyName = key => key === ' ' ? '␣' : layout === 'custom' ? key : key.toUpperCase();
-const recordKey = () => ['piano.best',track.id,level,layout,layout === 'custom' ? custom : ''].join('.');
+const recordKey = () => ['piano.timing.best',track.id,level,layout,layout === 'custom' ? custom : ''].join('.');
 const best = () => Math.max(0, Number(read(recordKey())) || 0);
 const ui = {
   score: $('#score'), combo: $('#combo'), accuracy: $('#accuracy'), count: $('#count'),
-  meter: $('.meter div'), lines: $('#lines'), board: $('#board'), wire: $('#wire'),
+  meter: $('.meter div'), lines: $('#lines'), board: $('#board'),
+  target: $('#target'), marker: $('#offset i'),
 };
-const label = text => { statusLine.textContent = text; delete statusLine.dataset.grade; };
+const label = text => {
+  statusLine.textContent = text;
+  delete statusLine.dataset.grade;
+  ui.marker.hidden = true;
+};
 
 function make(parent, tag, className, text) {
   const el = document.createElement(tag);
@@ -229,6 +233,11 @@ function keyboard() {
   });
 }
 
+function setTile(el, note) {
+  setLane(el, note.lane);
+  el.dataset.row = note.row;
+  el.style.setProperty('--spacing', note.spacing ?? 1);
+}
 function highlight(note) {
   if (cue === note) return;
   if (cue) {
@@ -238,7 +247,9 @@ function highlight(note) {
     lanes[cue.lane].classList.remove('ready');
   }
   cue = note;
+  ui.target.hidden = !cue;
   if (cue) {
+    setTile(ui.target, note);
     const cap = pads[note.lane].caps[note.row];
     cap.textContent = keyName(note.key);
     cap.classList.add('ready');
@@ -251,16 +262,15 @@ function clearBoard() {
   field.replaceChildren();
   visible.clear();
 }
-function drawNote(note, fraction, height) {
+function drawNote(note, fraction, height, opacity = 1) {
   let node = visible.get(note);
   if (!node) {
     node = make(field, 'div','note',keyName(note.key));
-    setLane(node, note.lane);
-    node.dataset.row = note.row;
-    if (note.spacing) node.style.setProperty('--spacing', note.spacing);
+    setTile(node, note);
     visible.set(note,node);
   }
   node.style.transform = 'translateY(' + fraction * height + 'px)';
+  node.style.opacity = opacity;
 }
 function lines(time) {
   const {tick, bpm} = timeline.at(time);
@@ -270,11 +280,9 @@ function lines(time) {
     ui.board.dataset.bpm = bpm;
     $('.now small').textContent = bpm + ' BPM · ' + level[0].toUpperCase()+level.slice(1);
   }
-  // Update only the two pulsing layers. An inherited custom property here
-  // would invalidate every tile, lane and keycap on every frame.
+  // Pulse only the background. The hit line stays bright on offbeats too.
   const intensity = Math.exp(-6 * (beat - Math.floor(beat)));
   glow.style.opacity = intensity;
-  ui.wire.style.opacity = .62 + .38*intensity;
   for (const [i,line] of rules.entries()) {
     const n = Math.ceil(beat) + i;
     const y = 1 - (timeline.seconds(n*4 + pickup)-time) / Rhythm.travel[level];
@@ -293,14 +301,23 @@ function render(time, next) {
     }
   }
   const travel = Rhythm.travel[level];
-  highlight(notes[next]?.time <= time + travel ? notes[next] : undefined);
+  // A late tile may still be playable when the next strike is closer.
+  let aim = next;
+  while (notes[aim+1] && Math.abs(notes[aim+1].time-time) < Math.abs(notes[aim].time-time)) aim++;
+  highlight(notes[aim]?.time <= time + travel ? notes[aim] : undefined);
+  ui.target.classList.toggle('aligned', !!cue && Math.abs(cue.time-time) <= .025);
   for (let i = next; i < notes.length && notes[i].time <= time + travel; i++) {
     const note = notes[i];
-    drawNote(note, 1 - (note.time - time) / travel, boardHeight);
+    const until = note.time - time;
+    const fraction = 1 - until / travel;
+    // Dim overdue tiles as they cross the line. Fade the moving layers
+    // individually to avoid applying a full-board mask every frame.
+    const opacity = until < 0 ? Math.max(0, 1 + until / game.limit) : Math.min(1, fraction / .12);
+    drawNote(note, fraction, boardHeight, opacity);
   }
 }
 function measureBoard() {
-  boardHeight = floor.clientHeight;
+  boardHeight = floor.getBoundingClientRect().height;
 }
 function demo() {
   measureBoard();
@@ -311,12 +328,13 @@ function demo() {
   const count = Math.min(7, pads.filter(p => !p.disabled).length);
   for (const note of notes) {
     if (!shown.has(note.lane)) {
-      drawNote(note, .92 - shown.size * (height < 200 ? .59 : .69) / Math.max(1,count-1), height);
+      drawNote(note, 1 - shown.size * (height < 200 ? .67 : .77) / Math.max(1,count-1), height);
       shown.add(note.lane);
       if (shown.size === count) break;
     }
   }
   highlight(notes[0]);
+  ui.target.classList.add('aligned');
 }
 new ResizeObserver(() => {
   if (mode === 'idle') demo();
@@ -366,9 +384,9 @@ function select(song) {
   document.body.classList.remove('playing');
   $('#live').hidden = true;
   ui.count.hidden = true;
-  label(layout === 'custom' ? 'Use your practice keys. ␣ means space.' :
-    matchMedia('(pointer: coarse)').matches ? 'Tap the column when the key hits the line.' :
-    'Color shows the row. Play on the line.');
+  label(layout === 'custom' && custom.includes(' ') ? 'Bottom edge on the white line · ␣ means space.' :
+    matchMedia('(pointer: coarse)').matches ? 'Tap the column as the bottom edge hits the line.' :
+    'Press when the bottom edge meets the white line.');
   $('#record').textContent = notes.length + ' notes · ' + (best() ? 'Best ' + best().toLocaleString() : 'No score yet');
   updateButtons();
   demo();
@@ -377,7 +395,7 @@ function select(song) {
 function scores() {
   ui.score.textContent = game.score.toLocaleString();
   ui.combo.textContent = game.combo + '×';
-  ui.accuracy.textContent = game.next ? game.accuracy().toFixed(1) + '%' : '—';
+  ui.accuracy.textContent = game.next || game.faults ? game.accuracy().toFixed(1) + '%' : '—';
 }
 function pulse({lane, row}, hit) {
   const cap = pads[lane].caps[row];
@@ -398,14 +416,18 @@ function pulse({lane, row}, hit) {
   burst.animate([{opacity:1,transform:'scale(.1)'},{opacity:0,transform:'scale(1)'}],
     {duration:320,easing:'ease-out'});
 }
-function feedback(result, time) {
-  if (!result) return;
-  const {kind, delta} = result;
-  const messages = { wrong:'Wrong key', early:'Too early', missed:'Miss', perfect:'Perfect', good:'Good', close:'OK' };
-  const timing = delta == null || kind === 'perfect' ? '' : ' · ' + Math.round(Math.abs(delta)*1000) + ' ms ' + (delta < 0 ? 'early' : 'late');
+function feedback(result) {
+  if (!result || result.kind === 'extra') return;
+  const {kind, delta, points} = result;
+  ui.marker.hidden = delta == null;
+  let timing = kind === 'missed' ? 'Miss' : 'Wrong key';
+  if (delta != null) {
+    const ms = Math.round(Math.abs(delta) * 1000);
+    timing = ms ? ms + ' ms ' + (delta < 0 ? 'early' : 'late') : 'On beat';
+    ui.marker.style.left = 50 + 50 * Math.max(-1, Math.min(1, delta / game.limit)) + '%';
+  }
   statusLine.dataset.grade = kind;
-  statusLine.textContent = messages[kind] + timing;
-  feedbackUntil = time + .55;
+  statusLine.textContent = '+' + points + ' · ' + timing;
   scores();
 }
 function timeAt(stamp = performance.now()) {
@@ -428,20 +450,25 @@ function press(key, lane, stamp) {
   }
   if (mode !== 'playing') return;
   const time = timeAt(stamp);
-  const pressed = lane == null ? Rhythm.position(key) : notes.find(n => n.lane === lane);
-  if (time < playback.position - .2 || game.next === notes.length) {
-    if (pressed) pulse(pressed, false);
+  // During the count-in (including resume), play freely without changing
+  // the score or consuming any notes until the scoring window opens.
+  if (time < playback.position - game.limit) {
+    const sound = game.soundAt(time,key,lane);
+    if (sound) {
+      audio.strike(sound);
+      pulse(sound, false);
+      if (sound === notes[game.next] && time < sound.time - game.limit) {
+        feedback({kind:'early', delta:time - sound.time, points:0});
+      }
+    }
     return;
   }
   const result = game.press(time,key,lane);
-  if (!result) return;
-  if (result.note) {
-    audio.strike(result.note);
-    pulse(result.note, true);
-  } else if (pressed) {
-    pulse(pressed, false);
+  if (result.sound) {
+    audio.strike(result.sound);
+    pulse(result.sound, !!result.note);
   }
-  feedback(result,time);
+  feedback(result);
 }
 
 function tick() {
@@ -450,8 +477,7 @@ function tick() {
   const remaining = Math.ceil((playback.position - time) / playback.beat);
   if (ui.count.hidden !== (remaining <= 0)) ui.count.hidden = remaining <= 0;
   if (remaining > 0 && ui.count.textContent !== String(remaining)) ui.count.textContent = remaining;
-  feedback(game.advance(time), time);
-  if (time > feedbackUntil && statusLine.textContent) label('');
+  feedback(game.advance(time));
   render(time,game.next);
   visualize(performance.now());
   ui.meter.style.transform = 'scaleX(' + Math.max(0,time/timeline.end) + ')';
@@ -487,8 +513,7 @@ function play(position) {
   $('#pause').before($('#arrows'));
   clearBoard();
   scores();
-  label('Hit the keys on the line');
-  feedbackUntil = position;
+  label('Bottom edge on white line = 100');
   audio.mix();
   measureBoard();
   const beat = 60 / timeline.at(position).bpm;
@@ -516,17 +541,22 @@ function finish() {
   $('#summary').textContent = game.score.toLocaleString() + ' pts';
   const rows = $('#breakdown');
   rows.replaceChildren();
+  const near = Math.round(game.perfectWindow * 1000);
+  const mid = Math.round(game.goodWindow * 1000);
+  const limit = Math.round(game.limit * 1000);
   for (const [name,value] of Object.entries({
     'Accuracy':game.accuracy().toFixed(1)+'%', 'Top combo':game.best+'×',
-    'Perfect':game.perfect,'Good':game.good,'OK':game.close,'Missed':game.missed,
+    ['Within '+near+' ms']:game.perfect, [near+1+'–'+mid+' ms']:game.good,
+    [mid+1+'–'+limit+' ms']:game.close,'Missed':game.missed,
     'Extra keys':game.faults,'Personal best':best().toLocaleString(),
   })) {
     make(rows,'span','',name);
     make(rows,'b','',value);
   }
   const hits = game.next-game.missed;
-  const drift = Math.round(1000*game.drift/hits);
-  $('#timing').textContent = hits ? 'Average timing · ' + (drift ? Math.abs(drift)+' ms '+(drift<0?'early':'late') : 'On beat') : '';
+  const drift = hits && Math.round(1000*game.drift/hits);
+  $('#timing').textContent = hits ? 'Mean error ' + Math.round(1000*game.error/hits) + ' ms' +
+    (drift ? ' · ' + Math.abs(drift) + ' ms ' + (drift < 0 ? 'early' : 'late') + ' on average' : '') : '';
   openPanel(high ? 'New personal best' : 'Track complete');
 }
 function openPanel(title) {

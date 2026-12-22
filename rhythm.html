@@ -235,12 +235,16 @@
         <div class="track">
           <div id="lines"></div>
           <div id="notes"></div>
+          <div id="target" aria-hidden="true" hidden></div>
           <div id="wire"></div>
           <div id="pads"></div>
           <div id="count" hidden></div>
         </div>
       </div>
-      <p id="status">Press each key when it reaches the line.</p>
+      <div id="offset" aria-hidden="true">
+        <span>Early</span><div><i hidden></i></div><span>Late</span>
+      </div>
+      <p id="status">Press when the bottom edge meets the white line.</p>
     </section>
     <section id="picker" aria-label="Choose your music">
       <div class="track-heading">

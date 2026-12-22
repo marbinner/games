@@ -81,13 +81,28 @@ test('Mountain King speeds up without jumping across tempo changes', () => {
   }
 });
 
-test('only correctly timed key presses return a strike to the piano', () => {
+test('early and late keys sound without consuming the next strike or double-counting a miss', () => {
   const notes = Rhythm.chart(tracks[0], 'normal', 'pads');
   const round = Rhythm.round(notes, 'normal');
-  assert.equal(round.press(-.4,notes[0].key).note, undefined);
-  assert.equal(round.press(0,'x').note, undefined);
-  assert.equal(round.advance(.18).kind, 'missed');
-  assert.equal(round.press(notes[1].time,notes[1].key).note, notes[1]);
+  const early = round.press(-.4,notes[0].key);
+  assert.equal(early.note, undefined);
+  assert.equal(early.sound, notes[0]);
+  assert.equal(early.points, 0);
+  assert.equal(round.press(0,'x').sound, undefined);
+  const miss = round.advance(.18);
+  assert.equal(miss.kind, 'missed');
+  assert.equal(miss.sound, undefined);
+  const late = round.press(.19,notes[0].key);
+  assert.equal(late.kind, 'late');
+  assert.equal(late.sound, notes[0]);
+  assert.equal(late.points, 0);
+  assert.equal(round.missed, 1);
+  assert.equal(round.faults, 2);
+  assert.equal(round.next, 1);
+  const hit = round.press(notes[1].time,notes[1].key);
+  assert.equal(hit.note, notes[1]);
+  assert.equal(hit.sound, notes[1]);
+  assert.equal(round.score, 100);
 });
 
 test('full keyboard charts use the requested characters, including spaces and case', () => {
@@ -144,6 +159,40 @@ test('typing a different row of the correct column counts as a wrong key', () =>
 });
 
 const fixtures = [...Rhythm.pads].map((key,i)=>({ time:i*.5, ...Rhythm.position(key), key }));
+test('timing points drop symmetrically with distance from the line on each difficulty', () => {
+  for (const [level,limit] of Object.entries({easy:.195,normal:.155,expert:.125})) {
+    for (const sign of [-1,1]) {
+      const strike = t => Rhythm.round(fixtures,level).press(sign*t,'d');
+      assert.equal(strike(0).points,100);
+      assert.ok(strike(.010).points < 100);
+      assert.ok(strike(.025).points < strike(.010).points);
+      assert.equal(strike(limit/4).points,75);
+      assert.equal(strike(limit/2).points,50);
+      assert.equal(strike(3*limit/4).points,25);
+      assert.equal(strike(limit).points,1);
+      assert.equal(strike(limit+.001).points,0);
+      assert.equal(strike(limit+.001).sound,fixtures[0]);
+    }
+  }
+});
+
+test('repeated keys and taps sound the nearest matching note, including on overlapping beats', () => {
+  const notes = [0,.1,1].map((time,i)=>({...fixtures[0],time,pitch:60+i}));
+  for (const input of [['d'], [null,notes[0].lane]]) {
+    const game = Rhythm.round(notes,'normal');
+    const second = game.press(.09,...input);
+    assert.equal(second.note,notes[1]);
+    assert.equal(second.sound,notes[1]);
+    assert.equal(game.missed,1);
+    assert.equal(game.press(.2,...input).sound,notes[1]);
+    assert.equal(game.press(.75,...input).sound,notes[2]);
+    assert.equal(game.next,2);
+    assert.equal(game.press(1,...input).points,100);
+    assert.equal(game.press(1.6,...input).sound,notes[2]);
+    assert.equal(game.score,194);
+  }
+});
+
 test('judgement uses the hit timestamp, enforces windows and penalizes extra inputs', () => {
   const game = Rhythm.round(fixtures,'normal');
   assert.equal(game.press(-.2,'d').kind,'early');
@@ -155,11 +204,14 @@ test('judgement uses the hit timestamp, enforces windows and penalizes extra inp
   assert.equal(game.press(.87,'j').kind,'close');
   assert.equal(game.advance(1.65),undefined);
   assert.equal(game.advance(1.66).kind,'missed');
-  assert.equal(game.score,210);
-  assert.equal(game.accuracy(),35);
+  assert.equal(game.score,158);
+  assert.equal(game.accuracy(),158/6);
+  assert.equal(Math.round(game.error*1000),220);
+  assert.equal(Math.round(game.drift*1000),-40);
   assert.equal(game.faults,2);
   assert.equal(game.next,4);
-  assert.equal(game.press(1.8,'k'),undefined);
+  assert.equal(game.press(1.8,'k').sound,fixtures[3]);
+  assert.equal(game.faults,2);
 });
 
 test('touch lanes are playable and missing a note never blocks the next hit', () => {
