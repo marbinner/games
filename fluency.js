@@ -16,6 +16,8 @@ const Fluency = (() => {
       'digits' + String(a * b).length];
     return { i, a, b, features };
   });
+  // Keep the original indices and features for saved progress and log replay.
+  const practiceProblems = problems.filter(p => p.a > 1);
   const featureNames = new Set(problems.flatMap(p => p.features));
   const clamp = (x, lo, hi) => Math.max(lo, Math.min(x, hi));
 
@@ -150,7 +152,7 @@ const Fluency = (() => {
 
   function choose(model, { exclude, solved, goal = GOAL, now = Date.now(), random = Math.random }) {
     const last = exclude?.id === 'mul12' ? index(exclude.left[0], exclude.right[0]) : -1;
-    const pool = problems.filter(p => p.i !== last);
+    const pool = practiceProblems.filter(p => p.i !== last);
     const task = (p, selection) => ({ id: 'mul12', left: [p.a], right: [p.b], selection });
     const due = pool.filter(p => dueIn(model.facts[p.i], solved, now) <= 0);
     // Reserve at most one of every four turns for reviews. The preview is
@@ -204,7 +206,7 @@ const Fluency = (() => {
     return f.hits >= 2 ? 'fluent' : 'unseen';
   }
 
-  return { GOAL, DAY, problems, index, empty, valid, estimate, observe, dueIn, choose, status };
+  return { GOAL, DAY, problems, practiceProblems, index, empty, valid, estimate, observe, dueIn, choose, status };
 })();
 
 if (typeof module !== 'undefined') module.exports = Fluency;

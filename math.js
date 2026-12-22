@@ -21,13 +21,13 @@ const apply = document.querySelector('#apply');
 
 let state = { enabled: defaults, adaptive: true, stats: {}, reviews: [], solved: 0 };
 
-function randomOperand(digits) {
-  return digits === 1 ? 1 + Math.floor(Math.random() * 9) : 10 + Math.floor(Math.random() * 90);
-}
-
 function generate(id) {
   const [left, right] = drills[id].digits;
   const size = id.startsWith('dot') ? 2 : 1;
+  const min = id.startsWith('mul') ? 2 : 1;
+  const randomOperand = digits => digits === 1
+    ? min + Math.floor(Math.random() * (10 - min))
+    : 10 + Math.floor(Math.random() * 90);
   return {
     id,
     left: Array.from({ length: size }, () => randomOperand(left)),
@@ -380,7 +380,7 @@ function buildMap() {
     label.textContent = b;
     map.append(label);
   }
-  for (const { a, b, i } of Fluency.problems) {
+  for (const { a, b, i } of Fluency.practiceProblems) {
     if (b === 10) {
       const label = document.createElement('span');
       label.className = 'row-label';
@@ -397,7 +397,7 @@ function buildMap() {
       cells[i + delta]?.focus();
     };
     map.append(cell);
-    cells.push(cell);
+    cells[i] = cell;
   }
 }
 
@@ -406,8 +406,8 @@ function renderMastery() {
   const { facts, tests } = state.fluency;
   let fluent = 0;
   let practiced = 0;
-  let latest = 0;
-  for (const { i, a, b } of Fluency.problems) {
+  let latest = Fluency.practiceProblems[0].i;
+  for (const { i, a, b } of Fluency.practiceProblems) {
     const f = facts[i];
     const status = Fluency.status(f, state.targetMs);
     if (status === 'fluent') fluent++;
@@ -419,7 +419,7 @@ function renderMastery() {
     cells[i].setAttribute('aria-label', `${a} times ${b}, ${status === 'unseen' ? 'learning' : status}`);
     cells[i].tabIndex = -1;
   }
-  document.querySelector('#coverage').textContent = `${fluent} fluent · ${practiced}/810 practiced`;
+  document.querySelector('#coverage').textContent = `${fluent} fluent · ${practiced}/${Fluency.practiceProblems.length} practiced`;
   document.querySelector('#fluent-label').textContent = `Fluent ≤ ${state.targetMs / 1000}s`;
   selectFact(latest);
   const scroller = map.parentElement;
@@ -464,6 +464,9 @@ async function start() {
   // Static browser saves already contain the trained model.
   for (const row of state.observations ?? []) Fluency.observe(state.fluency, ...row);
   delete state.observations;
+  // Older saves can still have multiplication by 1 in the review queue.
+  state.reviews = state.reviews.filter(task =>
+    !task.id.startsWith('mul') || (task.left[0] > 1 && task.right[0] > 1));
   for (const task of state.reviews.filter(item => item.id === 'mul12')) {
     const i = Fluency.index(task.left[0], task.right[0]);
     const f = state.fluency.facts[i] ??= { n: 0, hits: 0, accuracy: 0, ms: 0, last: 0, stage: -1 };
