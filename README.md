@@ -7,8 +7,11 @@ Press **Esc** to switch trainers, choose exercises or see your stats.
 ## Rhythm Keys
 
 Open [Rhythm Keys](https://marbinner.github.io/games/rhythm.html) from typing
-practice or the falling games. Use **←** and **→** to cycle through six songs.
-Switching during a round starts the new song with the same difficulty and keys.
+practice or the falling games. Press **/** or click the magnifying glass to
+browse 30 songs. Search by title or composer and press **Enter** to pick
+the first result. Accents are optional. Use **←** and **→** to cycle through
+songs. Switching during a round starts the new song with the same difficulty
+and keys.
 Choose **Start track**, press **Enter** or use a song’s play button. After the
 visual count-in, type each key when its bottom edge reaches the line.
 On a touchscreen, tap the matching column in the guide.
@@ -36,9 +39,17 @@ attempts in the accuracy calculation. Piano scores are saved separately by
 song, difficulty and key set in this browser. Earlier rhythm scores and
 typing practice history stay intact.
 
-The arrangements in `piano-scores.js` include *Bella Ciao*, Grieg’s *In the
-Hall of the Mountain King*, *Drunken Sailor* and the three original melodies
-in `music/tracks.js`. The game loads one stereo sample bank over HTTP, so use
+Try *Korobeiniki*, *Drowsy Maggie* or *Hava Nagila* for accelerating rounds.
+*Moonlight Sonata* and *Gymnopédie No. 1* offer a slower pace. The classical
+tracks are short arrangements of selected passages. The library combines
+the arrangements in `piano-scores.js`, the original melodies in
+`music/tracks.js` and piano reductions in `music/classics.js`. To regenerate
+the reductions, run `python3 make_classics.py` with the Python package
+`mido` installed. It downloads public-domain editions from
+[The Mutopia Project](https://www.mutopiaproject.org/).
+[Music credits](music/CREDITS.txt) link to individual editions.
+
+The game loads one stereo sample bank over HTTP, so use
 the hosted site or local server. The samples come from Alexander Holm’s
 [Salamander Grand Piano V3](https://github.com/sfzinstruments/SalamanderGrandPiano)
 under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

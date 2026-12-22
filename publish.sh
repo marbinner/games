@@ -4,6 +4,7 @@ set -eu
 cd "$(dirname "$0")"
 git fetch --no-tags origin refs/heads/gh-pages
 parent=$(git rev-parse FETCH_HEAD)
+# The music tree includes tracks.js, classics.js, the piano and credits.
 tree=$(git ls-tree HEAD -- .nojekyll index.html math.html falling.html rhythm.html \
   key-fluency.js typing-storage.js game.js math.js fluency.js storage.js practice.js \
   falling.js falling-ui.js rhythm.js rhythm-ui.js rhythm-audio.js piano-scores.js \

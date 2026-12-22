@@ -5,7 +5,8 @@ const Rhythm = require('./rhythm');
 const tracks = require('./piano-scores');
 
 test('every piano chart plays the complete melody with its own tempo and playable fingering', () => {
-  assert.equal(new Set(tracks.map(t => t.id)).size, 6);
+  assert.equal(new Set(tracks.map(t => t.id)).size, tracks.length);
+  assert.ok(tracks.length >= 30);
   assert.ok(fs.statSync('music/piano.mp3').size > 3000000);
   for (const track of tracks) {
     let duration = Infinity;
@@ -39,6 +40,30 @@ test('every piano chart plays the complete melody with its own tempo and playabl
       assert.equal(round.accuracy(), 100);
       assert.equal(round.best,notes.length);
       assert.equal(round.score,100*notes.length);
+    }
+  }
+});
+
+test('all songs have artwork, distinct charts and a playable time range', () => {
+  const page = fs.readFileSync('rhythm.html','utf8');
+  const credits = fs.readFileSync('music/CREDITS.txt','utf8');
+  assert.equal(new Set(tracks.map(t => t.title)).size, tracks.length);
+  assert.equal(new Set(tracks.map(t => JSON.stringify(t.melody))).size, tracks.length);
+  for (const t of tracks) {
+    assert.ok(page.includes('id="art-' + t.id + '"'), t.title);
+    if (t.source) assert.ok(credits.includes('piece-info.cgi?id=' + t.source + '\n'), t.title);
+    const timing = Rhythm.timeline(t,'normal');
+    assert.ok(timing.end >= 30 && timing.end <= 100, t.title);
+    assert.ok(t.melody.length >= 50 && t.melody.some(n => n[2]), t.title);
+    const notes = Rhythm.chart(t,'normal','letters');
+    assert.equal(new Set(notes.map(n => n.key)).size,26);
+    assert.ok(notes.every(n => n.duration < 3), t.title);
+    if (t.tempos) {
+      assert.equal(t.tempos[0][1],t.bpm);
+      for (const [tick,bpm] of t.tempos) {
+        assert.ok(tick <= notes.at(-1).tick);
+        assert.equal(timing.at(timing.seconds(tick)).bpm,bpm);
+      }
     }
   }
 });
