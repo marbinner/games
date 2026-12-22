@@ -14,3 +14,67 @@ https://www.npmjs.com/package/@audio-samples/piano-mp3-velocity13
 For this game, selections from layers 7 and 13 were trimmed, level-matched,
 faded and re-encoded into one stereo sample bank. The game transposes the
 samples and applies dynamics and room resonance when you press a key.
+
+Rhythm Keys • Music
+
+These are short playable piano arrangements. Each hit combines one melody
+note with any bass accents. No recordings of performances are included.
+
+The following arrangements use public-domain MIDI editions from The Mutopia
+Project (https://www.mutopiaproject.org/). The game selects passages and
+voices, adjusts timing and octaves, and adds its own dynamics and bass.
+Each edition is linked below.
+
+Mozart — Turkish March
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=108
+
+Beethoven — Für Elise
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=931
+
+Beethoven — Symphony No. 5
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=941
+
+Joplin — The Entertainer
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=263
+
+Joplin — Maple Leaf Rag
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=23
+
+Beethoven — Pathétique · Rondo
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=296
+
+Chopin — Minute Waltz
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=483
+
+Mozart — Eine kleine Nachtmusik
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=900
+
+Bach — Prelude in C
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=5
+
+Beethoven — Ode to Joy
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=528
+
+Chopin — Raindrop Prelude
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=471
+
+Satie — Gymnopédie No. 1
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=37
+
+Chopin — Prelude in C Minor
+https://www.mutopiaproject.org/cgibin/piece-info.cgi?id=472
+
+The other arrangements are written directly for this game. They include
+traditional songs, the Shchedryk melody by Mykola Leontovych, themes by
+Bach, Beethoven, Grieg, Offenbach and Pachelbel, and three original tunes.
+
+Traditional melody references
+
+The Irish Washerwoman
+https://abcnotation.com/tunePage?a=trillian.mit.edu%2F~jc%2Fmusic%2Fabc%2FIreland%2Fjig%2FIrish_Washerwoman-RnE-G-32-2%2F0000
+
+Drowsy Maggie
+https://mandolintab.net/tunes/27-drowsy-maggie/
+
+Wellerman
+https://musescore.org/sites/musescore.org/files/2021-05/Wellerman_3st.pdf

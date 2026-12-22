@@ -1,13 +1,16 @@
 const $ = selector => document.querySelector(selector);
 const audio = Soundtrack;
 const panel = $('#panel');
+const library = $('#library');
+const search = $('#find-song');
+const allSongs = $('#all-songs');
 const field = $('#notes');
 const floor = $('#pads');
 const start = $('#start');
 const statusLine = $('#status');
 const custom = typingStorage.load(() => {}).enabled;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const wide = matchMedia('(min-width: 850px)');
+const wide = matchMedia('(min-width: 1050px)');
 const prefix = 'rhythm.';
 function read(key) {
   try { return localStorage.getItem(prefix + key); } catch { return null; }
@@ -23,9 +26,12 @@ let request = 0;
 let frame;
 let pausedAt = 0;
 let feedbackUntil = 0;
+let boardHeight = 0;
+let lastSpectrum = -Infinity;
 const records = new Map();
 const pads = [];
 const lanes = [];
+const bursts = [];
 let cue;
 const rules = [];
 const spectrum = [];
@@ -35,7 +41,7 @@ const recordKey = () => ['piano.best',track.id,level,layout,layout === 'custom' 
 const best = () => Math.max(0, Number(read(recordKey())) || 0);
 const ui = {
   score: $('#score'), combo: $('#combo'), accuracy: $('#accuracy'), count: $('#count'),
-  meter: $('.meter div'), lines: $('#lines'), board: $('#board'),
+  meter: $('.meter div'), lines: $('#lines'), board: $('#board'), wire: $('#wire'),
 };
 const label = text => { statusLine.textContent = text; delete statusLine.dataset.grade; };
 
@@ -62,25 +68,87 @@ for (const song of PianoScores) {
   playSong.onclick = () => { select(song); begin(); };
   records.set(song, {row, pick, details});
 }
+// Build this view only when it is opened. It has no work to do in a round.
+function normalize(text) {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+}
+function filterLibrary() {
+  const words = normalize(search.value).trim().split(/\s+/);
+  for (const button of allSongs.children) {
+    button.hidden = !words.every(word => button.dataset.search.includes(word));
+  }
+  $('#empty').hidden = !!allSongs.querySelector('button:not([hidden])');
+  allSongs.scrollTop = 0;
+}
+$('#browse').onclick = () => {
+  if (mode !== 'idle') select(track);
+  if (!allSongs.childElementCount) {
+    for (const [song, {pick}] of records) {
+      const button = pick.cloneNode(true);
+      button.className = 'library-song';
+      button.removeAttribute('aria-pressed');
+      button.querySelector('small').textContent = song.composer;
+      button.dataset.search = normalize(song.title+' '+song.composer);
+      button.onclick = () => {
+        library.close();
+        select(song);
+        start.focus({preventScroll:true});
+      };
+      allSongs.append(button);
+    }
+  }
+  const selected = allSongs.children[PianoScores.indexOf(track)];
+  for (const button of allSongs.children) button.setAttribute('aria-current', button === selected);
+  search.value = '';
+  filterLibrary();
+  library.showModal();
+  selected.scrollIntoView({block:'nearest'});
+};
+search.oninput = filterLibrary;
+search.onkeydown = e => {
+  if (e.isComposing || e.repeat) return;
+  const first = allSongs.querySelector('button:not([hidden])');
+  if (e.key === 'Enter' && first) {
+    e.preventDefault();
+    e.stopPropagation();
+    first.click();
+  } else if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    first?.focus();
+  }
+};
+$('#close-library').onclick = () => library.close();
+
+let listedLevel;
 function updateButtons() {
+  if (document.body.classList.contains('playing')) return;
   for (const [song, {pick, details}] of records) {
-    pick.setAttribute('aria-pressed', track === song);
+    if (pick.getAttribute('aria-pressed') !== String(track === song)) {
+      pick.setAttribute('aria-pressed', track === song);
+    }
+    if (level === listedLevel) continue;
     const timing = Rhythm.timeline(song,level);
     const seconds = Math.round(timing.end);
     const bpm = timing.at(0).bpm + (song.tempos ? '–' + timing.at(timing.end).bpm : '');
     details.textContent = song.composer + ' · ' + bpm + ' BPM · ' + Math.floor(seconds/60) + ':' + String(seconds%60).padStart(2,'0');
   }
+  listedLevel = level;
   $('#position').textContent = (PianoScores.indexOf(track)+1) + ' / ' + PianoScores.length;
-  // Keep keyboard selection in view without moving the page on small screens.
+  revealTrack();
+  start.disabled = mode === 'loading';
+  start.querySelector('span').textContent = start.disabled ? 'Loading…' : 'Start track';
+}
+
+// Keep the selected song in view even when a resize changes the row heights.
+function revealTrack() {
   const list = $('#songs');
   const {row} = records.get(track);
   if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
   if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {
     list.scrollTop = row.offsetTop + row.offsetHeight - list.clientHeight;
   }
-  start.disabled = mode === 'loading';
-  start.querySelector('span').textContent = start.disabled ? 'Loading…' : 'Start track';
 }
+new ResizeObserver(() => { if (mode === 'idle') revealTrack(); }).observe($('#songs'));
 
 function setLane(el, lane) {
   el.dataset.lane = lane;
@@ -91,6 +159,9 @@ for (let i = 0; i < Rhythm.rows[0].length; i++) {
   setLane(lane, i);
   lanes.push(lane);
   make(lane,'i','');
+  const burst = make(floor,'span','burst');
+  setLane(burst, i);
+  bursts.push(burst);
   const pad = make(floor, 'button', 'pad');
   setLane(pad, i);
   pad.addEventListener('pointerdown', e => {
@@ -107,17 +178,27 @@ for (let i = 0; i < Rhythm.rows[0].length; i++) {
   pads.push(pad);
 }
 for (let i=0; i<9; i++) rules.push(make(ui.lines,'div','rule'));
+const glow = make(ui.lines,'div','beat-glow');
 for (const side of ['left','right']) {
-  const strip = make(ui.board,'div','spectrum ' + side);
-  spectrum.push(Array.from({length: 28}, () => make(strip,'i','')));
+  const strip = make(ui.board,'canvas','spectrum ' + side);
+  strip.width = 280;
+  strip.height = 192;
+  const context = strip.getContext('2d');
+  context.fillStyle = side === 'left' ? '#86f7d4' : '#ff89b7';
+  spectrum.push(context);
 }
 
-function visualize() {
-  if (!wide.matches || reduced.matches) return;
+// The peripheral meters can update less often than the falling keys.
+function visualize(now) {
+  if (!wide.matches || reduced.matches || now - lastSpectrum < 40) return;
+  lastSpectrum = now;
   const bins = audio.spectrum();
-  for (let i = 0; i < spectrum[0].length; i++) {
-    const value = bins[Math.round(1.23 ** i)] / 255;
-    for (const strip of spectrum) strip[i].style.transform = 'scaleY(' + (.025 + value ** 2) + ')';
+  for (const canvas of spectrum) {
+    canvas.clearRect(0,0,280,192);
+    for (let i = 0; i < 28; i++) {
+      const half = 2 + 94 * (bins[Math.round(1.23 ** i)] / 255) ** 2;
+      canvas.fillRect(i*10,96-half,6,half*2);
+    }
   }
 }
 
@@ -189,18 +270,21 @@ function lines(time) {
     ui.board.dataset.bpm = bpm;
     $('.now small').textContent = bpm + ' BPM · ' + level[0].toUpperCase()+level.slice(1);
   }
-  ui.board.style.setProperty('--pulse', Math.exp(-6 * (beat - Math.floor(beat))));
+  // Update only the two pulsing layers. An inherited custom property here
+  // would invalidate every tile, lane and keycap on every frame.
+  const intensity = Math.exp(-6 * (beat - Math.floor(beat)));
+  glow.style.opacity = intensity;
+  ui.wire.style.opacity = .62 + .38*intensity;
   for (const [i,line] of rules.entries()) {
     const n = Math.ceil(beat) + i;
     const y = 1 - (timeline.seconds(n*4 + pickup)-time) / Rhythm.travel[level];
-    line.hidden = y < 0;
+    if (line.hidden !== (y < 0)) line.hidden = y < 0;
     if (y < 0) continue;
-    line.style.top = (100 * y) + '%';
-    line.classList.toggle('bar', n % 4 === 0);
+    line.style.transform = 'translateY(' + y*boardHeight + 'px)';
+    line.classList.toggle('bar', n % (track.beats || 4) === 0);
   }
 }
 function render(time, next) {
-  const height = floor.clientHeight;
   lines(time);
   for (const [note, node] of visible) {
     if (note.index < next) {
@@ -212,13 +296,17 @@ function render(time, next) {
   highlight(notes[next]?.time <= time + travel ? notes[next] : undefined);
   for (let i = next; i < notes.length && notes[i].time <= time + travel; i++) {
     const note = notes[i];
-    drawNote(note, 1 - (note.time - time) / travel, height);
+    drawNote(note, 1 - (note.time - time) / travel, boardHeight);
   }
 }
+function measureBoard() {
+  boardHeight = floor.clientHeight;
+}
 function demo() {
+  measureBoard();
   clearBoard();
   lines(.17);
-  const height = floor.clientHeight;
+  const height = boardHeight;
   const shown = new Set();
   const count = Math.min(7, pads.filter(p => !p.disabled).length);
   for (const note of notes) {
@@ -230,7 +318,10 @@ function demo() {
   }
   highlight(notes[0]);
 }
-new ResizeObserver(() => { if (mode === 'idle') demo(); }).observe(floor);
+new ResizeObserver(() => {
+  if (mode === 'idle') demo();
+  else measureBoard();
+}).observe(floor);
 
 function setTrack(song) {
   track = song;
@@ -300,17 +391,12 @@ function pulse({lane, row}, hit) {
   light.dataset.row = row;
   light.animate([{opacity:hit ? .46 : .17},{opacity:0}], {duration:240,easing:'ease-out'});
   if (!hit) return;
-  const radius = Math.min(100, floor.clientWidth/8);
-  for(let i=0;i<8;i++) {
-    const spark = make(floor, 'i', 'spark');
-    setLane(spark, lane);
-    spark.dataset.row = row;
-    const angle = (i+1)*Math.PI/9;
-    const length = radius * (.5 + .6*Math.random());
-    const path = 'translate(' + (Math.cos(angle)*length) + 'px,' + (-Math.sin(angle)*length) + 'px)';
-    spark.animate([{opacity:1},{opacity:0,transform:path+' rotate(135deg)'}],
-      {duration:320,easing:'ease-out'}).onfinish = () => spark.remove();
-  }
+  // Animate a single prepainted burst instead of allocating eight new
+  // elements, shadows and animation callbacks for each successful strike.
+  const burst = bursts[lane];
+  burst.dataset.row = row;
+  burst.animate([{opacity:1,transform:'scale(.1)'},{opacity:0,transform:'scale(1)'}],
+    {duration:320,easing:'ease-out'});
 }
 function feedback(result, time) {
   if (!result) return;
@@ -333,7 +419,7 @@ function press(key, lane, stamp) {
     pulse(note,true);
     const id = ++request;
     audio.load().then(() => {
-      if (id === request && !panel.open) {
+      if (id === request && !panel.open && !library.open) {
         audio.mix();
         audio.strike(note);
       }
@@ -356,19 +442,18 @@ function press(key, lane, stamp) {
     pulse(pressed, false);
   }
   feedback(result,time);
-  render(time,game.next);
 }
 
 function tick() {
   const time = timeAt();
   if (time >= timeline.end) return finish();
   const remaining = Math.ceil((playback.position - time) / playback.beat);
-  ui.count.hidden = remaining <= 0;
-  if (remaining > 0) ui.count.textContent = Math.min(4,remaining);
+  if (ui.count.hidden !== (remaining <= 0)) ui.count.hidden = remaining <= 0;
+  if (remaining > 0 && ui.count.textContent !== String(remaining)) ui.count.textContent = remaining;
   feedback(game.advance(time), time);
   if (time > feedbackUntil && statusLine.textContent) label('');
   render(time,game.next);
-  visualize();
+  visualize(performance.now());
   ui.meter.style.transform = 'scaleX(' + Math.max(0,time/timeline.end) + ')';
   frame = requestAnimationFrame(tick);
 }
@@ -405,6 +490,7 @@ function play(position) {
   label('Hit the keys on the line');
   feedbackUntil = position;
   audio.mix();
+  measureBoard();
   const beat = 60 / timeline.at(position).bpm;
   playback = { beat, position, origin: performance.now() + (4*beat - position)*1000 };
   tick();
@@ -493,6 +579,13 @@ for (const input of document.querySelectorAll('#picker input')) {
 }
 start.onclick = begin;
 document.addEventListener('keydown',e => {
+  if (library.open) return;
+  if (e.key === '/' && mode === 'idle' && !panel.open && !e.isComposing &&
+      !e.repeat && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    e.preventDefault();
+    $('#browse').click();
+    return;
+  }
   if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && (!panel.open || mode === 'results') &&
       !e.isComposing && !e.altKey && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.target.closest('input')) {
     e.preventDefault();
@@ -505,7 +598,7 @@ document.addEventListener('keydown',e => {
     if (mode === 'playing') pause();
     else if (mode !== 'idle') select(track);
     else $('#sound').click();
-  } else if (e.key === 'Enter' && mode !== 'playing' && !e.target.closest('#sound, #back, .play-song, #arrows, .pad')) {
+  } else if (e.key === 'Enter' && mode !== 'playing' && !e.target.closest('#sound, #back, #browse, .play-song, #arrows, .pad')) {
     e.preventDefault();
     start.click();
   } else if (e.key.length === 1 && !(e.key === ' ' && e.target.closest('button,a,input'))) {

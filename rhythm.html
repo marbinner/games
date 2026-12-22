@@ -10,6 +10,7 @@
   <script defer src="key-fluency.js"></script>
   <script defer src="typing-storage.js"></script>
   <script defer src="music/tracks.js"></script>
+  <script defer src="music/classics.js"></script>
   <script defer src="piano-scores.js"></script>
   <script defer src="rhythm.js"></script>
   <script defer src="rhythm-audio.js"></script>
@@ -85,6 +86,132 @@
       <path fill="#ffbaa3" d="m40 7 4 26 23-15-19 20 28 5-29 2 12 19-16-14-5 24-3-24-21 15 17-20-27-5 27-3-13-21 18 16Z"/>
       <path fill="#fff7d7" d="m40 13 4 22 24 6-24 4-6 23-3-23-23-5 23-4Z"/>
     </symbol>
+    <!-- Each miniature sleeve shares a printed border and has its own motif. -->
+    <defs>
+      <linearGradient id="sheen" x2=".35" y2="1">
+        <stop stop-color="#fff1b2" stop-opacity=".42"/><stop offset=".56" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="1" stop-color="#10082f" stop-opacity=".52"/>
+      </linearGradient>
+    </defs>
+    <symbol id="sleeve" viewBox="0 0 80 80">
+      <path fill="currentColor" d="M0 0h80v80H0z"/><path fill="url(#sheen)" d="M0 0h80v80H0z"/>
+      <g fill="none" stroke="#fff4d1" opacity=".38">
+        <circle cx="40" cy="40" r="31"/><circle cx="40" cy="40" r="35"/>
+        <path d="M0 25 25 0M55 80 80 55M55 0 80 25M0 55 25 80"/>
+      </g>
+    </symbol>
+    <symbol id="art-bells" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#94344c"/>
+      <g transform="rotate(-15 40 40)" fill="#ffe499"><circle cx="40" cy="60" r="7"/><circle cx="40" cy="15" r="5"/>
+        <path d="M14 57C31 37 15 18 40 16Q57 16 57 35Q57 47 66 57Z"/></g>
+      <path fill="#fff" d="m57 12 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>
+    </symbol>
+    <symbol id="art-turkish" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#106b7f"/>
+      <path fill="#ffe1a9" d="M50 16a25 25 0 1 0 13 41A23 23 0 0 1 50 16Z"/>
+      <path fill="#fff" d="m53 22 3 10 10 1-8 6 2 10-8-6-9 5 3-10-7-7 10 1Z"/>
+    </symbol>
+    <symbol id="art-wellerman" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#1959a2"/>
+      <g stroke="#ebfaff" stroke-width="5" fill="none"><circle cx="40" cy="22" r="7"/>
+        <path d="M40 30v30M27 34h26M18 44q22 34 44 0M16 53l2-9 9 2m26 0 9-2 2 9"/></g>
+    </symbol>
+    <symbol id="art-elise" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#ab557d"/>
+      <path fill="#ffebce" d="M40 65 17 40C3 20 28 9 40 27 52 9 77 20 63 40Z"/>
+      <path fill="#f1828d" d="M40 65V27C52 9 77 20 63 40Z"/>
+    </symbol>
+    <symbol id="art-korobeiniki" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#ba3f23"/>
+      <path fill="#ffe2a2" d="m40 9 9 22 22 9-22 9-9 22-9-22-22-9 22-9Z"/>
+      <path fill="#a72036" d="m40 27 13 13-13 13-13-13Z"/>
+      <path stroke="#ffdc99" stroke-width="5" d="m19 19 6 6m30 30 6 6m-42 0 6-6m30-30 6-6"/>
+    </symbol>
+    <symbol id="art-toccata" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#493476"/>
+      <path fill="#e7cdff" d="M14 60V34l7-5v31Zm9 0V27l7-5v38Zm10 0V18l7-6v48Zm10 0V18l7 5v37Zm10 0V27l7 5v28Zm10 0V36l4 3v21Z"/>
+      <path stroke="#ffbc92" stroke-width="3" d="M15 64h50"/>
+    </symbol>
+    <symbol id="art-fifth" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#7d263e"/>
+      <path fill="#fcd07b" d="M11 17h23v4h-6l14 33 13-33h-6v-4h19v4h-6L43 64h-8L16 21h-5Z"/>
+    </symbol>
+    <symbol id="art-cancan" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#b3215c"/>
+      <path fill="#ffdeb5" d="M40 64 9 36 20 22 40 16 60 22 71 36Z"/>
+      <path fill="#fa7872" d="m40 64-20-42 12-4Zm0 0 8-46 12 4Z"/><circle cx="40" cy="59" r="6" fill="#6f2459"/>
+    </symbol>
+    <symbol id="art-moonlight" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#243370"/><circle cx="39" cy="32" r="17" fill="#f6f3fa"/>
+      <path fill="#1b2152" d="M0 44h80v36H0Z"/><path stroke="#9ec9ff" stroke-width="3" d="M21 46h37M27 52h24M34 58h14M37 64h6"/>
+    </symbol>
+    <symbol id="art-entertainer" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#b87520"/>
+      <g transform="rotate(-13 40 40)"><path fill="#261d3e" d="M20 18h40l-5 34H25Z"/><ellipse fill="#261d3e" cx="40" cy="54" rx="32" ry="7"/>
+      <path fill="#f6775b" d="M24 41h32v7H24Z"/></g>
+    </symbol>
+    <symbol id="art-jig" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#167955"/>
+      <g fill="#a1f5b6"><circle cx="40" cy="27" r="13"/><circle cx="26" cy="43" r="13"/><circle cx="54" cy="43" r="13"/>
+      <path d="M37 35q4 20-11 30h10q9-10 7-30Z"/></g>
+    </symbol>
+    <symbol id="art-rondo" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#29487a"/>
+      <path stroke="#9eefff" fill="none" stroke-width="5" d="M40 40a4 4 0 0 1 8 0 8 8 0 0 1-16 0 13 13 0 0 1 26 0 19 19 0 0 1-38 0 25 25 0 0 1 50 0"/>
+    </symbol>
+    <symbol id="art-canon" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#416b6c"/>
+      <g stroke="#fff1b7" fill="none" stroke-width="4"><circle cx="29" cy="46" r="16"/><circle cx="51" cy="46" r="16"/><circle cx="40" cy="29" r="16"/></g>
+    </symbol>
+    <symbol id="art-maple" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#bc4e28"/>
+      <path fill="#ffdc7f" d="M40 9 49 28 55 22 54 37 67 32 65 43 71 45 49 56 51 61 42 58 42 70H38V58L29 61 31 56 9 45 15 43 13 32 26 37 25 22 31 28Z"/>
+    </symbol>
+    <symbol id="art-hava" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#2451a2"/>
+      <path stroke="#fff6d9" fill="none" stroke-width="4" d="M40 12 64 54H16ZM40 68 16 26H64Z"/>
+    </symbol>
+    <symbol id="art-waltz" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#805083"/><circle cx="40" cy="40" r="24" fill="#ffeece"/>
+      <path stroke="#583460" stroke-width="4" fill="none" d="M40 20V40L54 47"/>
+    </symbol>
+    <symbol id="art-greensleeves" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#2d6241"/>
+      <path fill="#cce789" d="M19 59Q10 14 65 15Q60 70 19 59"/>
+      <path stroke="#35694a" stroke-width="3" fill="none" d="M15 65 55 25M33 47V30M33 47H47"/>
+    </symbol>
+    <symbol id="art-nightmusic" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#49396c"/>
+      <path fill="#ffe7af" d="m36 14 5 20 17 6-17 6-5 22-6-22-18-6 18-6ZM57 8l2 9 9 3-9 2-2 10-3-10-8-2 8-3ZM59 47l2 6 6 2-6 2-2 7-2-7-6-2 6-2Z"/>
+    </symbol>
+    <symbol id="art-reel" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#127273"/>
+      <path fill="#beffcd" d="M8 48Q22 13 39 32T72 32Q60 68 40 48T8 48ZM14 57Q30 45 40 56T64 54Q51 75 37 63T14 57Z"/>
+    </symbol>
+    <symbol id="art-prelude" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#a56830"/>
+      <path fill="#ffefb9" d="M12 57h9V44h9V32h10V20h10V9h9v50H12Z"/>
+      <path d="M12 64h51" stroke="#ffedc3" stroke-width="3"/>
+    </symbol>
+    <symbol id="art-ode" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#c55c40"/>
+      <circle fill="#fff2a7" cx="40" cy="40" r="16"/><path stroke="#fff2a7" stroke-width="4" d="M40 10v9m0 42v9M10 40h9m42 0h9M19 19l7 7m28 28 7 7m-42 0 7-7m28-28 7-7"/>
+    </symbol>
+    <symbol id="art-rain" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#335c93"/>
+      <path fill="#98ebff" d="M40 10Q2 59 40 62Q78 59 40 10"/>
+      <path stroke="#d8fbff" stroke-width="4" fill="none" d="M30 43q-2 10 10 11"/>
+    </symbol>
+    <symbol id="art-gymno" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#986575"/>
+      <path fill="#ffdac1" d="M14 60V39a26 26 0 1 1 52 0v21H55V39a15 15 0 0 0-30 0v21Z"/>
+      <circle cx="40" cy="49" r="9" fill="#ffd693"/>
+    </symbol>
+    <symbol id="art-minor" viewBox="0 0 80 80">
+      <use href="#sleeve" color="#35355c"/>
+      <path fill="#a399ec" d="M21 22 40 13 59 22V55L40 67 21 55Z"/>
+      <path fill="#594f9a" d="M40 32 59 22V55L40 67Z"/><path fill="#efdcff" d="M21 22 40 13 59 22 40 32Z"/>
+    </symbol>
   </svg>
   <nav aria-label="Rhythm controls">
     <a id="back" href="index.html"><svg><use href="#back-icon"/></svg><span>Typing practice</span></a>
@@ -118,7 +245,10 @@
     <section id="picker" aria-label="Choose your music">
       <div class="track-heading">
         <h2>Choose a track</h2>
-        <span id="position"></span>
+        <button id="browse" aria-label="Browse all songs" title="Browse all songs (/)">
+          <svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <span id="position"></span>
+        </button>
         <div id="arrows">
           <button aria-label="Previous track" aria-keyshortcuts="ArrowLeft" title="Previous track (←)"><svg><use href="#back-icon"/></svg></button>
           <button aria-label="Next track" aria-keyshortcuts="ArrowRight" title="Next track (→)"><svg><use href="#back-icon"/></svg></button>
@@ -145,6 +275,15 @@
       <p id="record"></p>
     </section>
   </div>
+  <dialog id="library" aria-labelledby="library-heading">
+    <div class="track-heading">
+      <h2 id="library-heading">All songs</h2>
+      <button id="close-library" aria-label="Close library"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    </div>
+    <input type="search" id="find-song" aria-label="Search by song or composer" placeholder="Search by song or composer" autocomplete="off" autofocus>
+    <div id="all-songs"></div>
+    <p id="empty" hidden>No matches. Try another title or composer.</p>
+  </dialog>
   <dialog id="panel" aria-labelledby="heading">
     <h2 id="heading"></h2>
     <section id="mix">
