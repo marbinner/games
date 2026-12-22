@@ -25,11 +25,12 @@ let pausedAt = 0;
 let feedbackUntil = 0;
 const records = new Map();
 const pads = [];
-const lights = [];
+const lanes = [];
+let cue;
 const rules = [];
 const spectrum = [];
 const visible = new Map();
-const keyName = key => key === ' ' ? '␣' : layout === 'pads' ? key.toUpperCase() : key;
+const keyName = key => key === ' ' ? '␣' : layout === 'custom' ? key : key.toUpperCase();
 const recordKey = () => ['piano.best',track.id,level,layout,layout === 'custom' ? custom : ''].join('.');
 const best = () => Math.max(0, Number(read(recordKey())) || 0);
 const ui = {
@@ -81,16 +82,26 @@ function updateButtons() {
   start.querySelector('span').textContent = start.disabled ? 'Loading…' : 'Start track';
 }
 
-for (let i = 0; i < 4; i++) {
+function setLane(el, lane) {
+  el.dataset.lane = lane;
+  el.style.setProperty('--lane', lane);
+}
+for (let i = 0; i < Rhythm.rows[0].length; i++) {
   const lane = make(floor, 'div', 'lane');
-  lane.dataset.lane = i;
-  lights.push(make(lane,'i',''));
+  setLane(lane, i);
+  lanes.push(lane);
+  make(lane,'i','');
   const pad = make(floor, 'button', 'pad');
-  pad.dataset.lane = i;
-  pad.setAttribute('aria-label', 'Lane ' + (i+1));
+  setLane(pad, i);
   pad.addEventListener('pointerdown', e => {
     e.preventDefault();
-    if (e.button === 0) press(null, i, e.timeStamp);
+    if (e.button !== 0) return;
+    // Before a round you can try individual keys. During a round the
+    // entire column stays tappable, even on a small screen.
+    if (mode === 'idle' && e.target.dataset.key) {
+      const key = e.target.classList.contains('ready') ? cue.key : e.target.dataset.key;
+      press(key, null, e.timeStamp);
+    } else press(null, i, e.timeStamp);
   });
   pad.addEventListener('click', e => { if (e.detail === 0) press(null, i, e.timeStamp); });
   pads.push(pad);
@@ -110,16 +121,62 @@ function visualize() {
   }
 }
 
+// Each column is one touch target. Its keycaps show the physical rows,
+// including the selected case and punctuation in a custom practice set.
+function keyboard() {
+  const keys = new Set(notes.map(n => n.key));
+  const rows = [...new Set(notes.map(n => n.row))].sort();
+  $('.track').style.setProperty('--rows', rows.length);
+  pads.forEach((pad, lane) => {
+    pad.replaceChildren();
+    pad.caps = [];
+    const names = [];
+    for (const row of rows) {
+      const group = Rhythm.rows[row][lane];
+      if (!group) continue;
+      const choices = [...new Set(group + group.toUpperCase())].filter(k => keys.has(k));
+      const key = choices[0] || group[0];
+      const cap = make(pad, 'span', 'cap', keyName(key));
+      cap.dataset.row = row;
+      cap.dataset.key = key;
+      cap.classList.toggle('inactive', !choices.length);
+      pad.caps[row] = cap;
+      names.push(...choices.map(keyName));
+    }
+    pad.disabled = !names.length;
+    pad.setAttribute('aria-label', 'Column ' + (lane+1) + ' · ' + names.join(' '));
+  });
+}
+
+function highlight(note) {
+  if (cue === note) return;
+  if (cue) {
+    const cap = pads[cue.lane].caps[cue.row];
+    cap.classList.remove('ready');
+    cap.textContent = keyName(cap.dataset.key);
+    lanes[cue.lane].classList.remove('ready');
+  }
+  cue = note;
+  if (cue) {
+    const cap = pads[note.lane].caps[note.row];
+    cap.textContent = keyName(note.key);
+    cap.classList.add('ready');
+    lanes[note.lane].dataset.row = note.row;
+    lanes[note.lane].classList.add('ready');
+  }
+}
 function clearBoard() {
+  highlight();
   field.replaceChildren();
   visible.clear();
-  for (const [i,pad] of pads.entries()) pad.textContent = layout === 'pads' ? keyName(Rhythm.pads[i]) : '·';
 }
 function drawNote(note, fraction, height) {
   let node = visible.get(note);
   if (!node) {
     node = make(field, 'div','note',keyName(note.key));
-    node.dataset.lane = note.lane;
+    setLane(node, note.lane);
+    node.dataset.row = note.row;
+    if (note.spacing) node.style.setProperty('--spacing', note.spacing);
     visible.set(note,node);
   }
   node.style.transform = 'translateY(' + fraction * height + 'px)';
@@ -152,6 +209,7 @@ function render(time, next) {
     }
   }
   const travel = Rhythm.travel[level];
+  highlight(notes[next]?.time <= time + travel ? notes[next] : undefined);
   for (let i = next; i < notes.length && notes[i].time <= time + travel; i++) {
     const note = notes[i];
     drawNote(note, 1 - (note.time - time) / travel, height);
@@ -160,16 +218,17 @@ function render(time, next) {
 function demo() {
   clearBoard();
   lines(.17);
-  const compact = matchMedia('(max-width: 760px)').matches;
   const height = floor.clientHeight;
   const shown = new Set();
+  const count = Math.min(7, pads.filter(p => !p.disabled).length);
   for (const note of notes) {
     if (!shown.has(note.lane)) {
-      drawNote(note, compact ? .72 - shown.size*.18 : .83 - shown.size*.22, height);
+      drawNote(note, .92 - shown.size * (height < 200 ? .59 : .69) / Math.max(1,count-1), height);
       shown.add(note.lane);
-      if (shown.size === 4) break;
+      if (shown.size === count) break;
     }
   }
+  highlight(notes[0]);
 }
 new ResizeObserver(() => { if (mode === 'idle') demo(); }).observe(floor);
 
@@ -180,7 +239,9 @@ function setTrack(song) {
   layout = $('input[name="layout"]:checked').value;
   timeline = Rhythm.timeline(track, level);
   delete ui.board.dataset.bpm;
+  clearBoard();
   notes = Rhythm.chart(track,level,layout,custom);
+  keyboard();
   notes.forEach((n,i) => n.index = i);
   $('.now use').setAttribute('href','#art-'+track.id);
   $('.now strong').textContent = track.title;
@@ -193,7 +254,6 @@ function switchTrack(step) {
   if (mode === 'results') panel.close();
   if (document.body.classList.contains('playing')) {
     setTrack(song);
-    clearBoard();
     ui.count.hidden = true;
   } else {
     select(song);
@@ -216,8 +276,8 @@ function select(song) {
   $('#live').hidden = true;
   ui.count.hidden = true;
   label(layout === 'custom' ? 'Use your practice keys. ␣ means space.' :
-    matchMedia('(pointer: coarse)').matches ? 'Tap each pad when the note reaches the line.' :
-    'Play the piano by pressing each key on the line.');
+    matchMedia('(pointer: coarse)').matches ? 'Tap the column when the key hits the line.' :
+    'Color shows the row. Play on the line.');
   $('#record').textContent = notes.length + ' notes · ' + (best() ? 'Best ' + best().toLocaleString() : 'No score yet');
   updateButtons();
   demo();
@@ -228,19 +288,25 @@ function scores() {
   ui.combo.textContent = game.combo + '×';
   ui.accuracy.textContent = game.next ? game.accuracy().toFixed(1) + '%' : '—';
 }
-function pulse(lane, hit) {
-  const pad = pads[lane];
-  pad.classList.add('down');
-  clearTimeout(pad.release);
-  pad.release = setTimeout(() => pad.classList.remove('down'), 85);
+function pulse({lane, row}, hit) {
+  const cap = pads[lane].caps[row];
+  if (cap && !cap.classList.contains('inactive')) {
+    cap.classList.add('down');
+    clearTimeout(cap.release);
+    cap.release = setTimeout(() => cap.classList.remove('down'), 85);
+  }
   if (reduced.matches) return;
-  lights[lane].animate([{opacity:hit ? .53 : .24},{opacity:0}], {duration:240,easing:'ease-out'});
+  const light = lanes[lane].firstChild;
+  light.dataset.row = row;
+  light.animate([{opacity:hit ? .46 : .17},{opacity:0}], {duration:240,easing:'ease-out'});
   if (!hit) return;
+  const radius = Math.min(100, floor.clientWidth/8);
   for(let i=0;i<8;i++) {
     const spark = make(floor, 'i', 'spark');
-    spark.dataset.lane = lane;
+    setLane(spark, lane);
+    spark.dataset.row = row;
     const angle = (i+1)*Math.PI/9;
-    const length = 55 + 62*Math.random();
+    const length = radius * (.5 + .6*Math.random());
     const path = 'translate(' + (Math.cos(angle)*length) + 'px,' + (-Math.sin(angle)*length) + 'px)';
     spark.animate([{opacity:1},{opacity:0,transform:path+' rotate(135deg)'}],
       {duration:320,easing:'ease-out'}).onfinish = () => spark.remove();
@@ -262,30 +328,33 @@ function timeAt(stamp = performance.now()) {
 function press(key, lane, stamp) {
   if (panel.open || mode === 'loading') return;
   if (mode === 'idle') {
-    const i = lane ?? Rhythm.pads.indexOf(key);
-    if (i < 0) return;
-    pulse(i,true);
+    const note = notes.find(n => lane == null ? n.key === key : n.lane === lane);
+    if (!note) return;
+    pulse(note,true);
     const id = ++request;
     audio.load().then(() => {
       if (id === request && !panel.open) {
         audio.mix();
-        audio.strike(notes.find(n => n.lane === i));
+        audio.strike(note);
       }
     }).catch(() => { if (id === request) label('Piano unavailable. Check your connection.'); });
     return;
   }
   if (mode !== 'playing') return;
   const time = timeAt(stamp);
-  const index = lane ?? (layout === 'pads' ? Rhythm.pads.indexOf(key) : game.notes[game.next]?.lane);
+  const pressed = lane == null ? Rhythm.position(key) : notes.find(n => n.lane === lane);
   if (time < playback.position - .2 || game.next === notes.length) {
-    if (index >= 0) pulse(index, false);
+    if (pressed) pulse(pressed, false);
     return;
   }
   const result = game.press(time,key,lane);
   if (!result) return;
-  if (result.note) audio.strike(result.note);
-  const target = result.note?.lane ?? index;
-  if (target >= 0) pulse(target, !!result.note);
+  if (result.note) {
+    audio.strike(result.note);
+    pulse(result.note, true);
+  } else if (pressed) {
+    pulse(pressed, false);
+  }
   feedback(result,time);
   render(time,game.next);
 }
