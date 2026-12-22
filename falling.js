@@ -3,14 +3,33 @@
 const Falling = (() => {
   const paces = { relaxed: .65, normal: 1, fast: 1.45 };
 
-  function products(twoDigits) {
-    const deck = [];
-    for (let a = 2; a <= 9; a++) {
-      for (let b = twoDigits ? 10 : 2; b <= (twoDigits ? 99 : 9); b++) {
-        deck.push({ label: `${a} × ${b}`, answer: String(a * b) });
+  const exercises = ['mul11', 'mul12', 'mul22', 'add11', 'add12', 'add22', 'sub11', 'sub21', 'sub22'];
+  // Preserve the original multiplication settings and best-score keys.
+  const presets = { single: 'mul11', double: 'mul12', mixed: 'mul11,mul12' };
+
+  function selected(drill) {
+    const ids = (Object.hasOwn(presets, drill) ? presets[drill] : drill).split(',');
+    return exercises.filter(id => ids.includes(id));
+  }
+
+  function drillName(ids) {
+    const value = ids.join(',');
+    return Object.keys(presets).find(key => presets[key] === value) || value;
+  }
+
+  function problems(id) {
+    const op = id.slice(0, 3);
+    const sign = { mul: '×', add: '+', sub: '−' }[op];
+    const min = digits => digits === '2' ? 10 : op === 'mul' ? 2 : 1;
+    const items = [];
+    for (let a = min(id[3]); a < 10 ** id[3]; a++) {
+      for (let b = min(id[4]); b < 10 ** id[4]; b++) {
+        if (op === 'sub' && b > a) break;
+        const answer = op === 'mul' ? a * b : op === 'add' ? a + b : a - b;
+        items.push({ label: `${a} ${sign} ${b}`, answer: String(answer) });
       }
     }
-    return deck;
+    return items;
   }
 
   function shuffle(items, random) {
@@ -36,12 +55,15 @@ const Falling = (() => {
     const math = !keys;
     const lanes = math ? 3 : 5;
     const round = { tiles: [], misses: [], score: 0, streak: 0, longest: 0, input: '', over: false };
-    const singles = math && deck(products(false), random);
-    const doubles = math && deck(products(true), random);
+    const ids = math ? selected(drill) : [];
+    if (math && !ids.length) throw new Error('Choose at least one math exercise.');
+    const decks = ids.map(id => deck(problems(id), random));
+    const order = [];
     const chars = !math && deck([...keys].map(char => ({
       label: char === ' ' ? '␣' : char, answer: char,
     })), random);
-    const interval = (math ? (drill === 'single' ? 2000 : 3600) : 820) / paces[pace];
+    const mathInterval = ids.includes('mul22') ? 6000 : ids.every(id => id.endsWith('11')) ? 2000 : 3600;
+    const interval = (math ? mathInterval : 820) / paces[pace];
     const spacing = math ? .32 : .235;
     let untilNext = 0;
 
@@ -51,7 +73,9 @@ const Falling = (() => {
         const used = new Set(visible);
         return chars(c => used.size === keys.length || !used.has(c.answer));
       }
-      const draw = drill === 'single' || (drill === 'mixed' && random() < .5) ? singles : doubles;
+      // Give each selected exercise one turn per shuffle, regardless of deck size.
+      if (!order.length) order.push(...shuffle([...decks], random));
+      const draw = order.pop();
       // Automatic submission must never steal the first digit(s) of another answer.
       return draw(p => visible.every(a => !a.startsWith(p.answer) && !p.answer.startsWith(a)));
     }
@@ -70,7 +94,7 @@ const Falling = (() => {
     // as well as on animation frames so late answers cannot beat the deadline.
     function advance(ms) {
       if (round.over) return [];
-      const speed = 1 + Math.min(.8, round.score / (math ? 30 : 80));
+      const speed = 1 + (math ? round.score / 30 : Math.min(.8, round.score / 80));
       const distance = ms / interval * spacing * speed;
       untilNext -= distance;
       for (const tile of round.tiles) tile.y += distance;
@@ -114,7 +138,7 @@ const Falling = (() => {
     return Object.assign(round, { advance, type });
   }
 
-  return { create, paces };
+  return { create, paces, exercises, selected, drillName };
 })();
 
 if (typeof module !== 'undefined') module.exports = Falling;
