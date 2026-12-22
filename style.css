@@ -195,7 +195,7 @@ footer button:hover { color: white; }
   #options:not(.playing) { opacity: .8; }
 }
 
-.switch-trainer, #reveal {
+.switch-trainer, .falling-link, #reveal {
   position: fixed;
   top: 16px;
   padding: 0 14px;
@@ -207,23 +207,34 @@ footer button:hover { color: white; }
   transition: opacity 200ms;
 }
 .switch-trainer { left: 16px; text-decoration: none; }
+.falling-link { left: 50%; transform: translateX(-50%); text-decoration: none; }
+header a { margin-left: auto; font-size: 14px; color: var(--accent); text-decoration: none; }
+header a + #close { margin-left: 0; }
 #reveal { right: 60px; }
-#options.visible ~ :is(.switch-trainer, #reveal),
-:is(.switch-trainer, #reveal):is(:hover, :focus-visible) { opacity: 1; pointer-events: auto; }
-.switch-trainer:hover, #reveal:hover, footer a:hover { color: white; }
+#options.visible ~ :is(.switch-trainer, .falling-link, #reveal),
+:is(.switch-trainer, .falling-link, #reveal):is(:hover, :focus-visible) { opacity: 1; pointer-events: auto; }
+.switch-trainer:hover, .falling-link:hover, #reveal:hover, header a:hover, footer a:hover { color: white; }
 footer a { text-decoration: none; color: #bfc0c8; font-size: 14px; font-weight: 500; }
 @media (pointer: coarse) {
-  #options:not(.playing) ~ :is(.switch-trainer, #reveal) { opacity: 1; pointer-events: auto; }
+  #options:not(.playing) ~ :is(.switch-trainer, .falling-link, #reveal) { opacity: 1; pointer-events: auto; }
 }
 @media (max-width: 600px) {
-  .switch-trainer, #reveal { top: 6px; padding: 0 8px; font-size: 13px; }
+  .switch-trainer, .falling-link, #reveal { top: 6px; padding: 0 8px; font-size: 13px; }
   .switch-trainer { left: 6px; }
   #reveal { right: 50px; }
   footer { gap: 12px; }
   footer a, footer button { font-size: 13px; }
   #apply { padding: 10px 16px; }
 }
+@media (max-width: 460px) {
+  .falling-link { display: none; }
+  header { gap: 12px; }
+  header a { font-size: 13px; }
+  header button[aria-pressed] { font-size: 17px; }
+}
 @media (max-width: 350px) {
+  header { gap: 8px; }
+  header a span { display: none; }
   footer { gap: 8px; }
   footer a span { display: none; }
 }
