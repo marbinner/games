@@ -3,6 +3,21 @@
 const Rhythm = (() => {
   const pads = 'dfjk';
   const letters = 'abcdefghijklmnopqrstuvwxyz';
+  // US QWERTY compressed to the ten number-key columns. Shifted characters
+  // share a key. Outer punctuation stays at its own row's nearest edge.
+  const rows = [
+    ['1!`~','2@','3#','4$','5%','6^','7&','8*','9(','0)-_=+'],
+    ['q','w','e','r','t','y','u','i','o','p[{]}\\|'],
+    ['a','s','d','f','g','h','j','k','l',";:'\""],
+    ['z','x','c','v','b','n','m',',<','.>','/?'],
+    ['','','','',' ','','','','',''],
+  ];
+  const positions = new Map();
+  rows.forEach((keys, row) => keys.forEach((group, lane) => {
+    for (const key of group) positions.set(key, {lane, row});
+  }));
+  const position = key => positions.get(key.toLowerCase());
+
   const travel = { easy: 2.05, normal: 1.72, expert: 1.45 };
   const windows = { easy: [.075, .135, .195], normal: [.055, .105, .155], expert: [.045, .085, .125] };
 
@@ -38,28 +53,41 @@ const Rhythm = (() => {
       return seed / 2 ** 32;
     };
     const notes = [];
-    const used = Array(4).fill(-Infinity);
+    const lastInLane = [];
     const keys = layout === 'letters' ? letters : enabled;
     let bag = [];
     for (const [tick, pitch, bass, power] of track.melody) {
       const time = seconds(tick);
       const last = notes.at(-1);
       if (last) last.duration = time - last.time;
-      const direction = Math.sign(pitch - (last?.pitch ?? pitch)) || (random() < .5 ? -1 : 1);
-      const from = last?.lane ?? 0;
-      const available = [0,1,2,3].filter(lane => lane !== from && time - used[lane] > .32);
-      if (!available.length) available.push(used.indexOf(Math.min(...used)));
-      const target = from + direction * (random() < .6 ? 1 : 2);
-      const lane = available.includes(target) ? target : available[Math.floor(random() * available.length)];
-      used[lane] = time;
-      let key = pads[lane];
-      if (layout !== 'pads') {
+      const free = k => time - (lastInLane[position(k).lane]?.time ?? -Infinity) > .32;
+      let key;
+      if (layout === 'pads') {
+        // Keep the original four-finger chart, then place it on the keyboard.
+        const direction = Math.sign(pitch - (last?.pitch ?? pitch)) || (random() < .5 ? -1 : 1);
+        const from = last ? pads.indexOf(last.key) : 0;
+        const target = pads[from + direction * (random() < .6 ? 1 : 2)];
+        const choices = [...pads].filter(k => k !== pads[from]);
+        let available = choices.filter(free);
+        if (!available.length) available = choices;
+        key = available.includes(target) ? target : available[Math.floor(random() * available.length)];
+      } else {
         if (!bag.length) bag = [...keys];
-        let i = Math.floor(random() * bag.length);
-        if (bag.length > 1 && bag[i] === last?.key) i = (i+1) % bag.length;
-        key = bag.splice(i, 1)[0];
+        // Avoid stacking two tiles in one lane on fast runs. Narrow custom
+        // sets can legitimately need that same column on consecutive beats.
+        const choices = bag.length > 1 ? bag.filter(k => k !== last?.key) : bag;
+        let available = choices.filter(free);
+        if (!available.length) available = choices.filter(k => position(k).lane !== last?.lane);
+        if (!available.length) available = choices;
+        key = available[Math.floor(random() * available.length)];
+        bag.splice(bag.indexOf(key), 1);
       }
-      notes.push({ time, lane, key, pitch, tick, bass, power, duration: 2.25 });
+      const {lane,row} = position(key);
+      const previous = lastInLane[lane];
+      if (previous) previous.spacing = (time - previous.time) / travel[level];
+      const note = { time, lane, row, key, pitch, tick, bass, power, duration: 2.25 };
+      lastInLane[lane] = note;
+      notes.push(note);
     }
     return notes;
   }
@@ -108,6 +136,6 @@ const Rhythm = (() => {
     return Object.assign(game, { advance, press, accuracy });
   }
 
-  return { timeline, chart, round, pads, travel };
+  return { timeline, chart, round, pads, travel, rows, position };
 })();
 if (typeof module !== 'undefined') module.exports = Rhythm;

@@ -10,12 +10,20 @@ Open [Rhythm Keys](https://marbinner.github.io/games/rhythm.html) from typing
 practice or the falling games. Use **←** and **→** to cycle through six songs.
 Switching during a round starts the new song with the same difficulty and keys.
 Choose **Start track**, press **Enter** or use a song’s play button. After the
-visual count-in, press **D F J K** or tap the pads as the notes cross the line.
-Choose **a–z** for letters or **My keys** for the characters selected in typing
-practice, including case and symbols. Space appears as ␣.
+visual count-in, type each key when its bottom edge reaches the line.
+On a touchscreen, tap the matching column in the guide.
+
+The ten lanes follow a US QWERTY keyboard. The first holds **Q A Z**, the
+second holds **W S X**, and so on. Blue means the Q row, mint the A row,
+pink the Z row and gold the number row. The guide lights up the next key.
+**A–Z** is the default. Choose **D F J K** to use four home keys or **My keys**
+for your typing practice selection. In **My keys**, match the displayed case
+and symbols. Shifted characters share a position with their base key.
+Punctuation beyond the ten columns uses the nearest outer lane. Space appears
+as a purple ␣ in the fifth lane.
 
 You play every note. The piano sounds immediately on a hit. A missed note or
-a wrong key stays silent. Try the four pads on the selection screen to hear
+a wrong key stays silent. Try the keys on the selection screen to hear
 the instrument. **Esc** pauses the round and opens settings for volume, bass
 and room reverb. Some hits add lower notes at the same instant as the melody.
 Set **Bass & octaves** to zero to play just the melody.

@@ -29,8 +29,9 @@ test('every piano chart plays the complete melody with its own tempo and playabl
         assert.ok(Math.abs(timing.at(note.time).tick - tick) < 1e-8);
         assert.ok(note.duration > 0);
         if (i > 0) assert.equal(notes[i-1].duration,note.time-notes[i-1].time);
-        assert.equal(note.key,Rhythm.pads[note.lane]);
-        assert.ok(note.key);
+        assert.ok(Rhythm.pads.includes(note.key));
+        assert.equal(note.lane, 'asdfghjkl;'.indexOf(note.key));
+        assert.equal(note.row,2);
         assert.ok(note.time - (last[note.lane] ?? -1) > .32);
         last[note.lane] = note.time;
         assert.equal(round.press(note.time,note.key).kind,'perfect');
@@ -74,7 +75,50 @@ test('full keyboard charts use the requested characters, including spaces and ca
   assert.equal(new Set(letters.map(n=>n.key)).size,26);
 });
 
-const fixtures = [...Rhythm.pads].map((key,lane)=>({ time:lane*.5, lane, key }));
+test('keyboard positions follow ten fixed QWERTY columns across all printable characters', () => {
+  const keys = Array.from({length:95}, (_,i) => String.fromCharCode(32+i)).join('');
+  for (const key of keys) {
+    const {lane,row} = Rhythm.position(key);
+    assert.ok(lane >= 0 && lane < 10);
+    assert.ok(row >= 0 && row <= 4);
+  }
+  for (const [row,chars] of ['1234567890','qwertyuiop','asdfghjkl;','zxcvbnm,./'].entries()) {
+    for (const [lane,key] of [...chars].entries()) {
+      assert.deepEqual(Rhythm.position(key),{lane,row});
+      assert.deepEqual(Rhythm.position(key.toUpperCase()),{lane,row});
+    }
+  }
+  for (const [lane,key] of [...'!@#$%^&*()'].entries()) assert.deepEqual(Rhythm.position(key),{lane,row:0});
+  assert.deepEqual(Rhythm.position('>'),Rhythm.position('.'));
+  assert.deepEqual(Rhythm.position(':'),Rhythm.position(';'));
+  assert.deepEqual(Rhythm.position('{'),{lane:9,row:1});
+  assert.deepEqual(Rhythm.position('~'),{lane:0,row:0});
+  assert.deepEqual(Rhythm.position(' '),{lane:4,row:4});
+});
+
+test('every song and speed keeps the keys in their physical columns, including single-column sets', () => {
+  for (const track of tracks) for (const level of ['easy','normal','expert']) {
+    for (const keys of [null, '1Qaz!', '7uJm&', ' ', 'abcXYZ123~<>;']) {
+      const notes = Rhythm.chart(track,level,keys ? 'custom':'letters',keys);
+      const game = Rhythm.round(notes,level);
+      for (const {lane,row,key,time} of notes) {
+        assert.deepEqual({lane,row}, Rhythm.position(key));
+        assert.equal(game.press(time,null,lane).kind,'perfect');
+      }
+      assert.equal(new Set(notes.map(n=>n.lane)).size,keys ? new Set([...keys].map(k=>Rhythm.position(k).lane)).size : 10);
+    }
+  }
+});
+
+test('typing a different row of the correct column counts as a wrong key', () => {
+  const notes = Rhythm.chart(tracks[0],'normal','custom','qaz');
+  const game = Rhythm.round(notes,'normal');
+  const wrong = notes[0].key === 'a' ? 'z' : 'a';
+  assert.equal(game.press(0,wrong).kind,'wrong');
+  assert.equal(game.press(0,notes[0].key).kind,'perfect');
+});
+
+const fixtures = [...Rhythm.pads].map((key,i)=>({ time:i*.5, ...Rhythm.position(key), key }));
 test('judgement uses the hit timestamp, enforces windows and penalizes extra inputs', () => {
   const game = Rhythm.round(fixtures,'normal');
   assert.equal(game.press(-.2,'d').kind,'early');
@@ -96,7 +140,7 @@ test('judgement uses the hit timestamp, enforces windows and penalizes extra inp
 test('touch lanes are playable and missing a note never blocks the next hit', () => {
   const notes = fixtures.map(n => ({...n,time:n.time/5}));
   const game = Rhythm.round(notes,'expert');
-  assert.equal(game.press(.1,null,1).kind,'perfect');
+  assert.equal(game.press(.1,null,notes[1].lane).kind,'perfect');
   assert.equal(game.missed,1);
   assert.equal(game.next,2);
   assert.equal(game.press(.2,'j').kind,'perfect');
