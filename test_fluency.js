@@ -12,7 +12,7 @@ function generator(seed) {
   };
 }
 
-test('810 distinct pairs, exact tens and units, and the carry into hundreds', () => {
+test('all 810 saved indices retain their tens, units and carry features', () => {
   assert.equal(F.problems.length, 810);
   for (const { a, b, i, features } of F.problems) {
     assert.equal(F.index(a, b), i);
@@ -22,6 +22,18 @@ test('810 distinct pairs, exact tens and units, and the carry into hundreds', ()
     assert.ok(features.includes('t' + a + Math.floor(b / 10)));
     assert.ok(features.includes('u' + a + b % 10));
   }
+});
+
+test('practice skips the ones table even when an old review is due', () => {
+  const m = F.empty();
+  F.observe(m, F.index(1, 37), -1, now, 0, true, 'random');
+  assert.ok(F.valid(m));
+  assert.equal(F.practiceProblems.length, 720);
+  assert.ok(F.practiceProblems.every(p => p.a >= 2 && F.problems[p.i] === p));
+  const next = F.choose(m, { solved: 4, now, random: () => 0 });
+  assert.equal(next.selection, 'assessment');
+  assert.deepEqual(next.left, [2]);
+  assert.deepEqual(next.right, [10]);
 });
 
 test('unseen pairs borrow evidence from shared components, not the exact answer', () => {
@@ -86,6 +98,7 @@ test('strategy mix stays balanced in a long session with slow responses', () => 
   for (let i = 0; i < 2000; i++) {
     const next = F.choose(m, { solved: i + 1, exclude: current, now, random });
     const id = F.index(current.left[0], current.right[0]);
+    assert.ok(current.left[0] >= 2);
     assert.notEqual(F.index(next.left[0], next.right[0]), id);
     counts[current.selection] = (counts[current.selection] || 0) + 1;
     const ms = random() < .15 ? -1 : Math.round(4000 + 8000 * random());

@@ -43,10 +43,11 @@ when using the local server.
 Under **Esc → Exercises**, enable adaptive practice and choose the
 1 × 2 multiplication card. Clear the other cards for a focused session.
 The fluency goal defaults to 3 seconds and is adjustable in that menu.
+Both multiplication drills skip 1 as a factor, including in saved reviews.
 
 The trainer learns from the first response to each problem. A wrong answer
 or a reveal counts as a miss, and correcting it doesn't add another data
-point. Predictions for all 810 pairs combine recent results on the exact
+point. Predictions for all 720 pairs combine recent results on the exact
 pair with two online models for accuracy and log response time. They share
 information across the multiplier, tens and units products, carrying,
 distance to a multiple of ten and answer length. Older results receive less
@@ -65,7 +66,7 @@ and 30 intervening problems, then 1, 3 and 7 days. A fast success advances
 one step, a slow success needs another pass, and a miss resets the schedule.
 Actual appearances depend on which exercises are enabled and what else is due.
 
-**Esc → Stats** shows the 9 × 90 map. Select a square with the pointer,
+**Esc → Stats** shows the 8 × 90 map. Select a square with the pointer,
 touch or arrow keys to inspect the pair. Green requires at least two
 first-try successes, recent accuracy of at least 80% and a recent pace
 within the goal. Amber means slow, red means accuracy below 80%, and grey
